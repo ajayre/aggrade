@@ -27,7 +27,12 @@ from render_existing_heights import (
     ARROW_LENGTH_PX,
     SOURCE_ARROW_COLOR,
 )
-from fieldcreator import BIN_SIZE_M, EARTH_RADIUS_M
+from fieldcreator import (
+    BIN_SIZE_M,
+    EARTH_RADIUS_M,
+    ELEVATION_NO_DATA_SENTINEL_M,
+    utm_from_latlon,
+)
 
 
 PIXELS_PER_BIN = 16  # 4K-style output, matching interpolate.py 4x setting
@@ -56,21 +61,18 @@ def _load_fieldstate(
     for x, y, height_m, target_m in cur.fetchall():
         bx = int(x)
         by = int(y)
-        if height_m is not None:
+        if height_m is not None and float(height_m) > ELEVATION_NO_DATA_SENTINEL_M + 1.0:
             existing_values[(bx, by)] = float(height_m)
-        if target_m is not None:
+        if target_m is not None and float(target_m) > ELEVATION_NO_DATA_SENTINEL_M + 1.0:
             target_values[(bx, by)] = float(target_m)
         if bx > max_x:
             max_x = bx
         if by > max_y:
             max_y = by
 
-    if max_x < 0 or max_y < 0:
+    if not existing_values:
         con.close()
-        raise RuntimeError(f"No FieldState rows found in DB: {db_path}")
-
-    grid_width = max_x + 1
-    grid_height = max_y + 1
+        raise RuntimeError(f"No valid FieldState elevations found in DB: {db_path}")
 
     # Also load projection parameters from Data table if present.
     cur.execute("SELECT Name, Value FROM Data")
@@ -78,6 +80,8 @@ def _load_fieldstate(
     con.close()
 
     meta = {name: float(value) for name, value in meta_rows}
+    grid_width = int(meta.get("GridWidth", max_x + 1))
+    grid_height = int(meta.get("GridHeight", max_y + 1))
     globals().update(
         {
             "_FC_MEAN_LAT": meta.get("MeanLat"),
@@ -172,17 +176,12 @@ def _load_haul_arrows_from_db(
     if not rows:
         return []
 
-    import math
-
-    mean_lat = globals().get("_FC_MEAN_LAT")
-    mean_lon = globals().get("_FC_MEAN_LON")
     min_x = globals().get("_FC_MIN_X")
     min_y = globals().get("_FC_MIN_Y")
-    if any(v is None for v in (mean_lat, mean_lon, min_x, min_y)):
+    if any(v is None for v in (min_x, min_y)):
         # Fallback: cannot reliably project without metadata.
         return []
 
-    lat0_rad = math.radians(mean_lat)
     max_bin_y = grid_height - 1
 
     arrows_px: List[Tuple[float, float, float]] = []
@@ -191,18 +190,14 @@ def _load_haul_arrows_from_db(
         lon = float(lon)
         heading = float(heading)
 
-        dlat = math.radians(lat - mean_lat)
-        dlon = math.radians(lon - mean_lon)
-        y_local = EARTH_RADIUS_M * dlat
-        x_local = EARTH_RADIUS_M * dlon * math.cos(lat0_rad)
-
-        bx_f = (x_local - min_x) / BIN_SIZE_M
-        by_f = (y_local - min_y) / BIN_SIZE_M
+        utm = utm_from_latlon(lat, lon)
+        bx_f = (utm.easting - min_x) / BIN_SIZE_M
+        by_f = (utm.northing - min_y) / BIN_SIZE_M
         if bx_f < 0.0 or bx_f >= grid_width or by_f < 0.0 or by_f >= grid_height:
             continue
 
-        px = bx_f * PIXELS_PER_BIN
-        py = (max_bin_y - by_f) * PIXELS_PER_BIN
+        px = (bx_f + 0.5) * PIXELS_PER_BIN
+        py = (max_bin_y - by_f + 0.5) * PIXELS_PER_BIN
         arrows_px.append((px, py, heading))
 
     return arrows_px

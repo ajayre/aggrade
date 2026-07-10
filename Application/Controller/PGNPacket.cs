@@ -82,7 +82,7 @@ namespace AgGrade.Controller
         PGN_FRONT_BUCKET_ANGLE = 0x500D,
         PGN_REAR_BUCKET_ANGLE = 0x500E,
         PGN_FRONT_STATE = 0x500F,
-        PGN_REAR_STATE = 0x500A,
+        PGN_REAR_STATE = 0x5010,
 
         // sensors
         PGN_TRACTOR_IMU = 0x6000,
