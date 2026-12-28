@@ -274,6 +274,8 @@ namespace AgGrade.Data
             /// <summary>UTM northing (m) of northeast topology extent.</summary>
             MaxY,
             Calibrated,
+            /// <summary>Bank yards of cut for one yard of finished fill. Designer exports it; older files do not have it.</summary>
+            CutFillRatio,
             TotalCutCY,
             TotalFillCY
         }
@@ -1623,7 +1625,7 @@ namespace AgGrade.Data
             const double BIN_SIZE_M = 0.6096;
             const double CUBIC_YARDS_PER_CUBIC_METER = 1.30795061931439;
             double opCutCY = BIN_SIZE_M * BIN_SIZE_M * cutDeltaM * CUBIC_YARDS_PER_CUBIC_METER;
-            double opFillCY = (BIN_SIZE_M * BIN_SIZE_M * fillDeltaM * CUBIC_YARDS_PER_CUBIC_METER) / Field.CUT_FILL_RATIO;
+            double opFillCY = (BIN_SIZE_M * BIN_SIZE_M * fillDeltaM * CUBIC_YARDS_PER_CUBIC_METER) / GetCutFillRatio();
             double completedCutCY = GetData(DataNames.CompletedCutCY) + opCutCY;
             double completedFillCY = GetData(DataNames.CompletedFillCY) + opFillCY;
             long completedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -1880,6 +1882,20 @@ namespace AgGrade.Data
                     return 0;
                 }
             }
+        }
+
+        /// <summary>
+        /// Gets the cut to fill ratio of the field. A file saved without one gets it from its design cut and fill.
+        /// </summary>
+        /// <returns>Bank yards of cut for one yard of finished fill</returns>
+        public double GetCutFillRatio
+            (
+            )
+        {
+            double Ratio = GetData(DataNames.CutFillRatio);
+            return Ratio > 0
+                ? Ratio
+                : Field.InferCutFillRatio(GetData(DataNames.TotalCutCY), GetData(DataNames.TotalFillCY));
         }
 
         /// <summary>

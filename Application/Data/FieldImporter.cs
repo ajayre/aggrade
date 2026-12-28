@@ -1413,6 +1413,7 @@ namespace AgGrade.Data
                 db.SetData(Database.DataNames.CompletedFillCY, 0.0);
                 db.SetData(Database.DataNames.TotalCutCY, field.TotalCutCY);
                 db.SetData(Database.DataNames.TotalFillCY, field.TotalFillCY);
+                db.SetData(Database.DataNames.CutFillRatio, Field.InferCutFillRatio(field.TotalCutCY, field.TotalFillCY));
                 db.SetBoolData(Database.DataNames.Calibrated, false);
                 db.SetData(Database.DataNames.HeightOffsetM, 0.0);
                 db.SetData(Database.DataNames.EastingOffsetM, 0.0);

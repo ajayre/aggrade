@@ -22,7 +22,17 @@ namespace AgGrade.Data
 
         private const double CUBIC_YARDS_PER_CUBIC_METER = 1.30795061931439;
 
-        public const double CUT_FILL_RATIO = 1.2;
+        /// <summary>
+        /// Cut to fill ratio for a design whose own cut and fill cannot give one, such as a design with no fill
+        /// </summary>
+        public const double DEFAULT_CUT_FILL_RATIO = 1.2;
+
+        // Range of cut to fill ratios that can describe soil, the same as in Designer
+        private const double MIN_SOIL_RATIO = 1.0;
+        private const double MAX_SOIL_RATIO = 2.0;
+
+        // A design with less fill than this gives no cut to fill ratio
+        private const double NEGLIGIBLE_FILL_CY = 1.0;
 
         /// <summary>
         /// If a bin has this elevation then it is outside of the field
@@ -72,6 +82,12 @@ namespace AgGrade.Data
         public bool IsNorthernHemisphere;
         public double TotalCutCY;
         public double TotalFillCY;
+
+        /// <summary>
+        /// Bank yards of cut needed for one yard of finished fill in this field
+        /// </summary>
+        public double CutFillRatio = DEFAULT_CUT_FILL_RATIO;
+
         public List<Benchmark> Benchmarks;
         public List<HaulDirection> HaulDirections;
         public double CompletedCutCY;
@@ -1001,6 +1017,7 @@ namespace AgGrade.Data
 
             TotalCutCY = Db.GetData(Database.DataNames.TotalCutCY);
             TotalFillCY = Db.GetData(Database.DataNames.TotalFillCY);
+            CutFillRatio = Db.GetCutFillRatio();
 
             CalculateBinGridSize();
 
@@ -1009,6 +1026,28 @@ namespace AgGrade.Data
 
             string OutFolder = System.IO.Path.GetDirectoryName(Assembly.GetEntryAssembly()!.Location)! + Path.DirectorySeparatorChar;
             FlowMapGenerator FlowGen = new FlowMapGenerator();
+        }
+
+        /// <summary>
+        /// Works out the cut to fill ratio a design was balanced for, for a field that was saved without one
+        /// </summary>
+        /// <param name="TotalCutCY">Cut in the design in cubic yards</param>
+        /// <param name="TotalFillCY">Fill in the design in cubic yards</param>
+        /// <returns>Bank yards of cut for one yard of finished fill</returns>
+        public static double InferCutFillRatio
+            (
+            double TotalCutCY,
+            double TotalFillCY
+            )
+        {
+            if (TotalFillCY < NEGLIGIBLE_FILL_CY) return DEFAULT_CUT_FILL_RATIO;
+
+            double Ratio = TotalCutCY / TotalFillCY;
+
+            // no soil packs down that much, so the design has dirt left over
+            if (Ratio > MAX_SOIL_RATIO) return DEFAULT_CUT_FILL_RATIO;
+
+            return Math.Max(MIN_SOIL_RATIO, Ratio);
         }
 
         /// <summary>
@@ -1077,7 +1116,7 @@ namespace AgGrade.Data
             AddBinDelta(BinToFill.X, BinToFill.Y, FillHeightM);
 
             // update completed fills
-            CompletedFillCY += (BIN_SIZE_M * BIN_SIZE_M * FillHeightM * CUBIC_YARDS_PER_CUBIC_METER) / Field.CUT_FILL_RATIO;
+            CompletedFillCY += (BIN_SIZE_M * BIN_SIZE_M * FillHeightM * CUBIC_YARDS_PER_CUBIC_METER) / CutFillRatio;
             if (shouldAutoCommit)
             {
                 CommitLevelingOperation();

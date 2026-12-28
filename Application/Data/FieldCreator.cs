@@ -99,7 +99,7 @@ namespace AgGrade.Data
                 throw new FileNotFoundException("Survey file was not found.", path);
 
             ReportProgress("Loading survey file…");
-            double ratio = design.CutFillRatio > 0 ? design.CutFillRatio : Field.CUT_FILL_RATIO;
+            double ratio = design.CutFillRatio > 0 ? design.CutFillRatio : Field.DEFAULT_CUT_FILL_RATIO;
             double importM3 = CubicYardsToM3(design.ImportToField);
             double exportM3 = CubicYardsToM3(design.ExportFromField);
 
@@ -174,6 +174,7 @@ namespace AgGrade.Data
                 db.SetData(Database.DataNames.CompletedFillCY, 0);
                 db.SetData(Database.DataNames.TotalCutCY, totalCutCy);
                 db.SetData(Database.DataNames.TotalFillCY, totalFillCy);
+                db.SetData(Database.DataNames.CutFillRatio, ratio);
                 db.SetBoolData(Database.DataNames.Calibrated, false);
                 db.SetData(Database.DataNames.HeightOffsetM, 0);
                 db.SetData(Database.DataNames.EastingOffsetM, 0);
