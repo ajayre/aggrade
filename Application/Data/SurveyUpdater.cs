@@ -211,14 +211,18 @@ namespace AgGrade.Data
                 Haversine.MoveDistanceBearing(ref pointLat, ref pointLon, boundaryHeadingDeg, halfTractorWidthM);
             }
 
-            targetPoints.Add(new TopologyPoint
+            TopologyPoint newPoint = new TopologyPoint
             {
                 Latitude = pointLat,
                 Longitude = pointLon,
                 ExistingElevation = Survey.ToMultiplaneRelativeElevationM(CurrentEquipmentStatus.TractorFix.Altitude)
-            });
+            };
 
-            SurveyPointAnomalyFilter.PruneAfterAppend(targetPoints);
+            lock (Survey.PointsLock)
+            {
+                targetPoints.Add(newPoint);
+                SurveyPointAnomalyFilter.PruneAfterAppend(targetPoints);
+            }
 
             Survey.Save();
         }

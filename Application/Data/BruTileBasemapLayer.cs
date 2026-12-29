@@ -1,10 +1,8 @@
 using BruTile.Predefined;
-using AgGrade.Controller;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Net.Http;
 using System.Threading;
@@ -13,7 +11,8 @@ using System.Threading.Tasks;
 namespace AgGrade.Data
 {
     /// <summary>
-    /// Add-on basemap renderer that draws cached BruTile tiles under the existing map overlays.
+    /// Supplies the satellite images that are drawn under the map. Images are loaded and downloaded in the
+    /// background, so the map never waits for them.
     /// Designed to fail silently when offline and automatically recover once connectivity returns.
     /// </summary>
     public sealed class BruTileBasemapLayer : IDisposable
@@ -28,12 +27,16 @@ namespace AgGrade.Data
 
         private sealed class CacheEntry
         {
-            public required Bitmap Bitmap { get; init; }
+            public required uint[] Pixels { get; init; }
             public DateTime LastAccessUtc { get; set; }
         }
 
         private const int MaxCacheTiles = 512;
         private const int MaxInflightRequests = 12;
+        private const int MaxDiskLoads = 4;
+        private const int MaxParentLevels = 6;
+        private const int RetryDelaySeconds = 5;
+        private const int MaxRetryTiles = 4096;
         private const int MinZoom = 0;
         private const int MaxZoomSatellite = 22;
         private const int MaxZoomOpenStreetMap = 19;
@@ -44,12 +47,19 @@ namespace AgGrade.Data
         private readonly ConcurrentDictionary<TileKey, byte> _inflight = new();
         private readonly HttpClient _httpClient;
         private readonly object _stateLock = new();
-        private readonly ImageAttributes _tileImageAttributes = new ImageAttributes();
+        private readonly ConcurrentDictionary<TileKey, DateTime> _retryUtc = new();
+        private readonly SemaphoreSlim _diskSlots = new SemaphoreSlim(MaxDiskLoads);
+        private readonly SemaphoreSlim _downloadSlots = new SemaphoreSlim(MaxInflightRequests);
+
+        /// <summary>
+        /// Called on a background thread when another image is ready to be drawn
+        /// </summary>
+        public event Action? OnTileLoaded;
 
         private bool _offlineMode;
         private int _failureCount;
         private DateTime _nextRetryUtc = DateTime.MinValue;
-        private bool _disposed;
+        private volatile bool _disposed;
 
         public BruTileBasemapLayer()
         {
@@ -57,14 +67,6 @@ namespace AgGrade.Data
             {
                 Timeout = TimeSpan.FromSeconds(4)
             };
-            _tileImageAttributes.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);
-
-            /*float alpha = Math.Clamp(0.3f, 0f, 1f);
-            var matrix = new ColorMatrix
-            {
-                Matrix33 = alpha // overall image opacity
-            };
-            _tileImageAttributes.SetColorMatrix(matrix, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);*/
 
             try
             {
@@ -76,67 +78,139 @@ namespace AgGrade.Data
             }
         }
 
-        public void Render(
-            Graphics graphics,
-            int imageWidthPx,
-            int imageHeightPx,
-            GNSSFix tractorFix,
-            int tractorXpx,
-            int tractorYpx,
-            double tractorHeadingDeg,
-            double pixelsPerMeter,
-            BasemapProviders provider,
-            Func<Coordinate, PointF> latLonToPixel,
-            string? basemapFolderPath)
+        /// <summary>
+        /// Gets the images for a frame. Images that are not available yet are requested, and until they
+        /// arrive the matching part of a less detailed image is used if there is one
+        /// </summary>
+        /// <param name="view">Position of the map on the screen</param>
+        /// <param name="provider">Images to use</param>
+        /// <param name="basemapFolderPath">Folder to keep images in or null to not keep them</param>
+        /// <returns>Images and their position on the screen</returns>
+        public BasemapPatch GetPatch(MapView view, BasemapProviders provider, string? basemapFolderPath)
         {
-            if (_disposed || !tractorFix.IsValid || imageWidthPx <= 0 || imageHeightPx <= 0 || pixelsPerMeter <= 0.0)
+            int providerMaxZoom = provider == BasemapProviders.OpenStreetMap ? MaxZoomOpenStreetMap : MaxZoomSatellite;
+            int zoom = _zoomAdapter.SelectZoomLevel(view.ScaleFactor, GetLatitude(view), MinZoom, providerMaxZoom);
+            double worldSizePx = Math.Pow(2.0, zoom) * BasemapPatch.TILE_SIZE;
+
+            // position in the images at each node on the screen, in pixels from the corner of the world
+            int nodeColumns = (view.Width + BasemapPatch.NODE_SPACING - 1) / BasemapPatch.NODE_SPACING + 1;
+            int nodeRows = (view.Height + BasemapPatch.NODE_SPACING - 1) / BasemapPatch.NODE_SPACING + 1;
+            double[] nodesX = new double[nodeColumns * nodeRows];
+            double[] nodesY = new double[nodeColumns * nodeRows];
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+
+            for (int row = 0; row < nodeRows; row++)
             {
-                return;
+                for (int column = 0; column < nodeColumns; column++)
+                {
+                    view.ToUtm(column * BasemapPatch.NODE_SPACING, row * BasemapPatch.NODE_SPACING, out double easting, out double northing);
+                    UTM.ToLatLon(view.Tractor.Zone, view.Tractor.IsNorthernHemisphere, easting, northing, out double lat, out double lon);
+                    LonLatToWorldPixel(lon, lat, worldSizePx, out double x, out double y);
+
+                    int index = row * nodeColumns + column;
+                    nodesX[index] = x;
+                    nodesY[index] = y;
+                    minX = Math.Min(minX, x);
+                    minY = Math.Min(minY, y);
+                    maxX = Math.Max(maxX, x);
+                    maxY = Math.Max(maxY, y);
+                }
             }
 
-            int providerMaxZoom = provider == BasemapProviders.OpenStreetMap ? MaxZoomOpenStreetMap : MaxZoomSatellite;
-            int zoom = _zoomAdapter.SelectZoomLevel(pixelsPerMeter, tractorFix.Latitude, MinZoom, providerMaxZoom);
-            List<TileKey> visibleTiles = GetVisibleTiles(
-                imageWidthPx,
-                imageHeightPx,
-                tractorFix,
-                tractorXpx,
-                tractorYpx,
-                tractorHeadingDeg,
-                pixelsPerMeter,
-                provider,
-                zoom);
+            int lastTile = (1 << zoom) - 1;
+            int firstX = Math.Clamp((int)(minX / BasemapPatch.TILE_SIZE), 0, lastTile);
+            int firstY = Math.Clamp((int)(minY / BasemapPatch.TILE_SIZE), 0, lastTile);
+            int endX = Math.Clamp((int)(maxX / BasemapPatch.TILE_SIZE), 0, lastTile);
+            int endY = Math.Clamp((int)(maxY / BasemapPatch.TILE_SIZE), 0, lastTile);
 
-            bool canRequest = ShouldAttemptRequests();
-            int inflightCount = _inflight.Count;
-
-            foreach (TileKey key in visibleTiles)
+            for (int i = 0; i < nodesX.Length; i++)
             {
-                if (_tileCache.TryGetValue(key, out CacheEntry? entry))
-                {
-                    entry.LastAccessUtc = DateTime.UtcNow;
-                    DrawTile(graphics, entry.Bitmap, key.Zoom, key.X, key.Y, latLonToPixel);
-                    continue;
-                }
+                nodesX[i] -= (double)firstX * BasemapPatch.TILE_SIZE;
+                nodesY[i] -= (double)firstY * BasemapPatch.TILE_SIZE;
+            }
 
-                if (TryLoadTileFromDisk(key, basemapFolderPath, out CacheEntry? diskEntry))
-                {
-                    _tileCache[key] = diskEntry;
-                    DrawTile(graphics, diskEntry.Bitmap, key.Zoom, key.X, key.Y, latLonToPixel);
-                    continue;
-                }
+            BasemapPatch patch = new BasemapPatch(endX - firstX + 1, endY - firstY + 1, nodesX, nodesY, nodeColumns);
 
-                if (canRequest && inflightCount < MaxInflightRequests && !_inflight.ContainsKey(key))
+            List<TileKey> missingTiles = new List<TileKey>();
+            for (int y = firstY; y <= endY; y++)
+            {
+                for (int x = firstX; x <= endX; x++)
                 {
-                    if (_inflight.TryAdd(key, 0))
-                    {
-                        inflightCount++;
-                        _ = FetchTileAsync(key, basemapFolderPath);
-                    }
+                    TileKey key = new TileKey(provider, zoom, x, y);
+                    patch.Tiles[(y - firstY) * patch.Columns + (x - firstX)] = FindTile(key, out bool isExact);
+                    if (!isExact) missingTiles.Add(key);
+                }
+            }
+
+            // start with the images in the middle of the screen
+            double middleX = (firstX + endX) / 2.0;
+            double middleY = (firstY + endY) / 2.0;
+            missingTiles.Sort((a, b) => (Math.Abs(a.X - middleX) + Math.Abs(a.Y - middleY)).CompareTo(Math.Abs(b.X - middleX) + Math.Abs(b.Y - middleY)));
+            foreach (TileKey key in missingTiles)
+            {
+                RequestTile(key, basemapFolderPath);
+            }
+
+            // also get the images just outside of the screen, so they are ready when the tractor gets there
+            for (int y = Math.Max(0, firstY - 1); y <= Math.Min(lastTile, endY + 1); y++)
+            {
+                for (int x = Math.Max(0, firstX - 1); x <= Math.Min(lastTile, endX + 1); x++)
+                {
+                    TileKey key = new TileKey(provider, zoom, x, y);
+                    if (!_tileCache.ContainsKey(key)) RequestTile(key, basemapFolderPath);
                 }
             }
 
             TrimCacheIfNeeded();
+            return patch;
+        }
+
+        /// <summary>
+        /// Gets the latitude of the tractor
+        /// </summary>
+        private static double GetLatitude(MapView view)
+        {
+            UTM.ToLatLon(view.Tractor.Zone, view.Tractor.IsNorthernHemisphere, view.Tractor.Easting, view.Tractor.Northing, out double lat, out _);
+            return lat;
+        }
+
+        /// <summary>
+        /// Finds an image in memory, or the part of a less detailed image that covers the same area
+        /// </summary>
+        private BasemapPatch.Tile FindTile(TileKey key, out bool isExact)
+        {
+            for (int level = 0; (level <= MaxParentLevels) && (level <= key.Zoom); level++)
+            {
+                TileKey parent = new TileKey(key.Provider, key.Zoom - level, key.X >> level, key.Y >> level);
+                if (_tileCache.TryGetValue(parent, out CacheEntry? entry))
+                {
+                    entry.LastAccessUtc = DateTime.UtcNow;
+
+                    int tilesPerParent = 1 << level;
+                    isExact = level == 0;
+                    return new BasemapPatch.Tile
+                    {
+                        Pixels = entry.Pixels,
+                        Scale = 1F / tilesPerParent,
+                        OffsetX = (key.X & (tilesPerParent - 1)) * (float)BasemapPatch.TILE_SIZE / tilesPerParent,
+                        OffsetY = (key.Y & (tilesPerParent - 1)) * (float)BasemapPatch.TILE_SIZE / tilesPerParent
+                    };
+                }
+            }
+
+            isExact = false;
+            return default;
+        }
+
+        /// <summary>
+        /// Starts loading an image unless it is already being loaded or has just failed
+        /// </summary>
+        private void RequestTile(TileKey key, string? basemapFolderPath)
+        {
+            if (_retryUtc.TryGetValue(key, out DateTime retryUtc) && (DateTime.UtcNow < retryUtc)) return;
+            if (!_inflight.TryAdd(key, 0)) return;
+
+            _ = Task.Run(() => LoadTileAsync(key, basemapFolderPath));
         }
 
         public void Dispose()
@@ -147,13 +221,8 @@ namespace AgGrade.Data
             }
 
             _disposed = true;
-            foreach (CacheEntry entry in _tileCache.Values)
-            {
-                entry.Bitmap.Dispose();
-            }
             _tileCache.Clear();
             _inflight.Clear();
-            _tileImageAttributes.Dispose();
             _httpClient.Dispose();
         }
 
@@ -170,44 +239,98 @@ namespace AgGrade.Data
             }
         }
 
-        private async Task FetchTileAsync(TileKey key, string? basemapFolderPath)
+        private async Task LoadTileAsync(TileKey key, string? basemapFolderPath)
         {
+            bool isLoaded = false;
             try
             {
-                if (TryLoadTileFromDisk(key, basemapFolderPath, out CacheEntry? diskEntry))
+                uint[]? pixels;
+                await _diskSlots.WaitAsync().ConfigureAwait(false);
+                try
                 {
-                    _tileCache[key] = diskEntry;
-                    RegisterSuccess();
-                    return;
+                    if (_disposed) return;
+                    pixels = TryLoadTileFromDisk(key, basemapFolderPath);
                 }
+                finally
+                {
+                    _diskSlots.Release();
+                }
+
+                pixels ??= await FetchTileAsync(key, basemapFolderPath).ConfigureAwait(false);
+
+                if ((pixels != null) && !_disposed)
+                {
+                    _tileCache[key] = new CacheEntry
+                    {
+                        Pixels = pixels,
+                        LastAccessUtc = DateTime.UtcNow
+                    };
+                    isLoaded = true;
+                }
+            }
+            catch
+            {
+                // Silent fail-soft behavior by design.
+            }
+            finally
+            {
+                if (isLoaded)
+                {
+                    _retryUtc.TryRemove(key, out _);
+                }
+                else
+                {
+                    _retryUtc[key] = DateTime.UtcNow.AddSeconds(RetryDelaySeconds);
+                }
+                _inflight.TryRemove(key, out _);
+            }
+
+            if (isLoaded) OnTileLoaded?.Invoke();
+        }
+
+        /// <summary>
+        /// Downloads an image and keeps a copy of it on disk
+        /// </summary>
+        /// <returns>Pixels or null if it could not be downloaded</returns>
+        private async Task<uint[]?> FetchTileAsync(TileKey key, string? basemapFolderPath)
+        {
+            await _downloadSlots.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                // checked after waiting because an earlier download may have failed
+                if (_disposed || !ShouldAttemptRequests()) return null;
 
                 byte[]? tileBytes = await DownloadTileAsync(key).ConfigureAwait(false);
                 if (tileBytes == null || tileBytes.Length == 0)
                 {
                     RegisterFailure();
-                    return;
+                    return null;
                 }
 
-                using MemoryStream ms = new MemoryStream(tileBytes);
-                using Bitmap decoded = new Bitmap(ms);
-                CacheEntry newEntry = new CacheEntry
-                {
-                    Bitmap = new Bitmap(decoded),
-                    LastAccessUtc = DateTime.UtcNow
-                };
-                _tileCache[key] = newEntry;
+                uint[] pixels = DecodeTile(tileBytes);
                 SaveTileToDisk(tileBytes, key, basemapFolderPath);
                 RegisterSuccess();
+                return pixels;
             }
             catch
             {
-                // Silent fail-soft behavior by design.
                 RegisterFailure();
+                return null;
             }
             finally
             {
-                _inflight.TryRemove(key, out _);
+                _downloadSlots.Release();
             }
+        }
+
+        /// <summary>
+        /// Converts an image file to pixels
+        /// </summary>
+        private static uint[] DecodeTile(byte[] tileBytes)
+        {
+            using MemoryStream ms = new MemoryStream(tileBytes);
+            using Bitmap decoded = new Bitmap(ms);
+            return MapFrame.CopyPixels(decoded, BasemapPatch.TILE_SIZE, BasemapPatch.TILE_SIZE);
         }
 
         private async Task<byte[]?> DownloadTileAsync(TileKey key)
@@ -255,36 +378,22 @@ namespace AgGrade.Data
             return Path.Combine(providerFolder, key.Zoom.ToString(), key.X.ToString(), $"{key.Y}.tile");
         }
 
-        private static bool TryLoadTileFromDisk(TileKey key, string? basemapFolderPath, out CacheEntry? entry)
+        private static uint[]? TryLoadTileFromDisk(TileKey key, string? basemapFolderPath)
         {
-            entry = null;
             string? tilePath = BuildDiskTilePath(key, basemapFolderPath);
             if (string.IsNullOrWhiteSpace(tilePath) || !File.Exists(tilePath))
             {
-                return false;
+                return null;
             }
 
             try
             {
-                byte[] bytes = File.ReadAllBytes(tilePath);
-                if (bytes.Length == 0)
-                {
-                    return false;
-                }
-
-                using MemoryStream ms = new MemoryStream(bytes);
-                using Bitmap decoded = new Bitmap(ms);
-                entry = new CacheEntry
-                {
-                    Bitmap = new Bitmap(decoded),
-                    LastAccessUtc = DateTime.UtcNow
-                };
-                return true;
+                return DecodeTile(File.ReadAllBytes(tilePath));
             }
             catch
             {
                 // Ignore corrupt/unreadable files and continue fail-soft.
-                return false;
+                return null;
             }
         }
 
@@ -336,113 +445,21 @@ namespace AgGrade.Data
             }
         }
 
-        private void DrawTile(Graphics g, Bitmap tileBitmap, int zoom, int tileX, int tileY, Func<Coordinate, PointF> latLonToPixel)
-        {
-            // Convert WebMercator tile bounds to geographic coordinates.
-            double n = Math.Pow(2.0, zoom);
-            double lonLeft = tileX / n * 360.0 - 180.0;
-            double lonRight = (tileX + 1) / n * 360.0 - 180.0;
-            double latTop = RadiansToDegrees(Math.Atan(Math.Sinh(Math.PI * (1.0 - 2.0 * tileY / n))));
-            double latBottom = RadiansToDegrees(Math.Atan(Math.Sinh(Math.PI * (1.0 - 2.0 * (tileY + 1) / n))));
-
-            PointF topLeft = latLonToPixel(new Coordinate(latTop, lonLeft));
-            PointF topRight = latLonToPixel(new Coordinate(latTop, lonRight));
-            PointF bottomLeft = latLonToPixel(new Coordinate(latBottom, lonLeft));
-
-            PointF[] destParallelogram = new PointF[] { topLeft, topRight, bottomLeft };
-            Rectangle srcRect = new Rectangle(0, 0, tileBitmap.Width, tileBitmap.Height);
-            g.DrawImage(tileBitmap, destParallelogram, srcRect, GraphicsUnit.Pixel, _tileImageAttributes);
-        }
-
-        private List<TileKey> GetVisibleTiles(
-            int imageWidthPx,
-            int imageHeightPx,
-            GNSSFix tractorFix,
-            int tractorXpx,
-            int tractorYpx,
-            double tractorHeadingDeg,
-            double pixelsPerMeter,
-            BasemapProviders provider,
-            int zoom)
-        {
-            Coordinate c1 = ScreenPixelToLatLon(0, 0, tractorFix, tractorXpx, tractorYpx, tractorHeadingDeg, pixelsPerMeter);
-            Coordinate c2 = ScreenPixelToLatLon(imageWidthPx, 0, tractorFix, tractorXpx, tractorYpx, tractorHeadingDeg, pixelsPerMeter);
-            Coordinate c3 = ScreenPixelToLatLon(imageWidthPx, imageHeightPx, tractorFix, tractorXpx, tractorYpx, tractorHeadingDeg, pixelsPerMeter);
-            Coordinate c4 = ScreenPixelToLatLon(0, imageHeightPx, tractorFix, tractorXpx, tractorYpx, tractorHeadingDeg, pixelsPerMeter);
-
-            double minLat = Math.Max(-MaxWebMercatorLat, Math.Min(Math.Min(c1.Latitude, c2.Latitude), Math.Min(c3.Latitude, c4.Latitude)));
-            double maxLat = Math.Min(MaxWebMercatorLat, Math.Max(Math.Max(c1.Latitude, c2.Latitude), Math.Max(c3.Latitude, c4.Latitude)));
-            double minLon = Math.Min(Math.Min(c1.Longitude, c2.Longitude), Math.Min(c3.Longitude, c4.Longitude));
-            double maxLon = Math.Max(Math.Max(c1.Longitude, c2.Longitude), Math.Max(c3.Longitude, c4.Longitude));
-
-            (int minX, int minY) = LonLatToTile(minLon, maxLat, zoom);
-            (int maxX, int maxY) = LonLatToTile(maxLon, minLat, zoom);
-
-            int tilesPerAxis = 1 << zoom;
-            minX = Math.Max(0, Math.Min(tilesPerAxis - 1, minX - 1));
-            maxX = Math.Max(0, Math.Min(tilesPerAxis - 1, maxX + 1));
-            minY = Math.Max(0, Math.Min(tilesPerAxis - 1, minY - 1));
-            maxY = Math.Max(0, Math.Min(tilesPerAxis - 1, maxY + 1));
-
-            List<TileKey> keys = new List<TileKey>((maxX - minX + 1) * (maxY - minY + 1));
-            for (int y = minY; y <= maxY; y++)
-            {
-                for (int x = minX; x <= maxX; x++)
-                {
-                    keys.Add(new TileKey(provider, zoom, x, y));
-                }
-            }
-
-            return keys;
-        }
-
-        private static (int x, int y) LonLatToTile(double lon, double lat, int zoom)
+        /// <summary>
+        /// Converts a location to its position in an image of the whole world
+        /// </summary>
+        private static void LonLatToWorldPixel(double lon, double lat, double worldSizePx, out double x, out double y)
         {
             lat = Math.Max(-MaxWebMercatorLat, Math.Min(MaxWebMercatorLat, lat));
-            double n = Math.Pow(2.0, zoom);
-            int x = (int)Math.Floor((lon + 180.0) / 360.0 * n);
             double latRad = lat * Math.PI / 180.0;
-            int y = (int)Math.Floor((1.0 - Math.Log(Math.Tan(latRad) + (1.0 / Math.Cos(latRad))) / Math.PI) / 2.0 * n);
-            return (x, y);
-        }
-
-        private static Coordinate ScreenPixelToLatLon(
-            int screenX,
-            int screenY,
-            GNSSFix tractorFix,
-            int tractorXpx,
-            int tractorYpx,
-            double tractorHeadingDeg,
-            double pixelsPerMeter)
-        {
-            UTM.UTMCoordinate tractorUtm = UTM.FromLatLon(tractorFix.Latitude, tractorFix.Longitude);
-
-            double dxScreen = screenX - tractorXpx;
-            double dyScreen = screenY - tractorYpx;
-
-            // Inverse of LatLonToWorldF rotate(-heading): rotate(+heading).
-            double radians = tractorHeadingDeg * Math.PI / 180.0;
-            double cos = Math.Cos(radians);
-            double sin = Math.Sin(radians);
-            double unrotX = dxScreen * cos - dyScreen * sin;
-            double unrotY = dxScreen * sin + dyScreen * cos;
-
-            double eastM = unrotX / pixelsPerMeter;
-            double northM = -unrotY / pixelsPerMeter;
-
-            double sampleEasting = tractorUtm.Easting + eastM;
-            double sampleNorthing = tractorUtm.Northing + northM;
-            UTM.ToLatLon(tractorUtm.Zone, tractorUtm.IsNorthernHemisphere, sampleEasting, sampleNorthing, out double lat, out double lon);
-            return new Coordinate(lat, lon);
-        }
-
-        private static double RadiansToDegrees(double radians)
-        {
-            return radians * 180.0 / Math.PI;
+            x = (lon + 180.0) / 360.0 * worldSizePx;
+            y = (1.0 - Math.Log(Math.Tan(latRad) + (1.0 / Math.Cos(latRad))) / Math.PI) / 2.0 * worldSizePx;
         }
 
         private void TrimCacheIfNeeded()
         {
+            if (_retryUtc.Count > MaxRetryTiles) _retryUtc.Clear();
+
             if (_tileCache.Count <= MaxCacheTiles)
             {
                 return;
@@ -454,10 +471,7 @@ namespace AgGrade.Data
             int removeCount = _tileCache.Count - MaxCacheTiles;
             for (int i = 0; i < removeCount && i < snapshot.Count; i++)
             {
-                if (_tileCache.TryRemove(snapshot[i].Key, out CacheEntry? removed))
-                {
-                    removed.Bitmap.Dispose();
-                }
+                _tileCache.TryRemove(snapshot[i].Key, out _);
             }
         }
     }

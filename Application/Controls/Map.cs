@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
@@ -23,20 +24,33 @@ namespace AgGrade.Controls
         private const double ZOOM_FACTOR = 1.3;
         private const int MAX_NAME_LENGTH = 30;
 
+        /// <summary>
+        /// The map is drawn when the tractor moves, and also at this period so other changes are shown,
+        /// including when the location has been lost
+        /// </summary>
+        private const int REFRESH_PERIOD_MS = 250;
+
         private const string DegreeSymbol = "°";
 
         private Field? CurrentField;
         private Survey? CurrentSurvey;
         private MapGenerator MapGen;
-        private GNSSFix TractorFix;
-        private GNSSFix FrontScraperFix;
-        private GNSSFix RearScraperFix;
+        private MapRenderer Renderer;
+
+        // the drawing thread reads everything that is shown on the map, so objects are replaced instead of changed
+        private volatile GNSSFix TractorFix;
+        private volatile GNSSFix FrontScraperFix;
+        private volatile GNSSFix RearScraperFix;
+        private volatile int CanvasWidth;
+        private volatile int CanvasHeight;
+        private int IsShowFrameQueued;
+        private MapGenerator.TractorColors TractorColor;
+        private string? BasemapDataFolder;
         private List<Coordinate> TractorLocationHistory = new List<Coordinate>();
         private Timer RefreshTimer;
         private FlowMapGenerator.ElevationTypes SurfaceFlowElevationType = FlowMapGenerator.ElevationTypes.Current;
         private FlowMapGenerator.ElevationTypes PondingElevationType = FlowMapGenerator.ElevationTypes.Current;
         private List<Coordinate> HaulPath = new List<Coordinate>();
-        private bool FirstRender;
 
         private static bool ShowHaulArrows;
         private static bool ShowSurfaceFlow;
@@ -92,21 +106,25 @@ namespace AgGrade.Controls
 
         public Map()
         {
-            InitializeComponent();
-            BuildDocks();
-
-            MapGen = new MapGenerator();
-            MapGen.TractorYOffset = 5;
-            MapGen.TractorStyle = MapGenerator.TractorStyles.Arrow;
-
             TractorFix = new GNSSFix();
             FrontScraperFix = new GNSSFix();
             RearScraperFix = new GNSSFix();
 
+            MapGen = new MapGenerator();
+            MapGen.TractorYOffset = 5;
+            Renderer = new MapRenderer(MapGen, GetScene);
+            Renderer.OnFrameReady += Renderer_OnFrameReady;
+            Renderer.OnFailed += Renderer_OnFailed;
+
+            InitializeComponent();
+            BuildDocks();
+            MapCanvas.Renderer = Renderer;
+
+            // there is no size changed event if the map is shown at the size it was designed at
+            UpdateCanvasSize();
+
             InfoDock.ShowMovement("0" + DegreeSymbol, "0 MPH");
             InfoDock.ShowName("", false);
-
-            FirstRender = true;
 
             BoundaryMode = BoundaryModes.None;
             SurveyRecording = false;
@@ -114,19 +132,19 @@ namespace AgGrade.Controls
             ShowBasicUI();
 
             RefreshTimer = new Timer();
-            RefreshTimer.Interval = 250;
+            RefreshTimer.Interval = REFRESH_PERIOD_MS;
             RefreshTimer.Tick += RefreshTimer_Tick;
             RefreshTimer.Start();
         }
 
         /// <summary>
-        /// Called periodically to render the map
+        /// Called periodically to draw the map
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
         private void RefreshTimer_Tick(object? sender, EventArgs e)
         {
-            RefreshMap();
+            Renderer.RequestFrameIfOlderThan(REFRESH_PERIOD_MS);
         }
 
         public void SetEquipmentSettings
@@ -146,11 +164,11 @@ namespace AgGrade.Controls
 
             switch (_CurrentAppSettings.TractorColor)
             {
-                case AppSettings.TractorColors.Red: MapGen.TractorColor = MapGenerator.TractorColors.Red; break;
+                case AppSettings.TractorColors.Red: TractorColor = MapGenerator.TractorColors.Red; break;
                 default:
-                case AppSettings.TractorColors.Green: MapGen.TractorColor = MapGenerator.TractorColors.Green; break;
-                case AppSettings.TractorColors.Blue: MapGen.TractorColor = MapGenerator.TractorColors.Blue; break;
-                case AppSettings.TractorColors.Yellow: MapGen.TractorColor = MapGenerator.TractorColors.Yellow; break;
+                case AppSettings.TractorColors.Green: TractorColor = MapGenerator.TractorColors.Green; break;
+                case AppSettings.TractorColors.Blue: TractorColor = MapGenerator.TractorColors.Blue; break;
+                case AppSettings.TractorColors.Yellow: TractorColor = MapGenerator.TractorColors.Yellow; break;
             }
         }
 
@@ -167,7 +185,7 @@ namespace AgGrade.Controls
             string? basemapDataFolder
             )
         {
-            MapGen.BasemapDataFolderPath = basemapDataFolder;
+            BasemapDataFolder = basemapDataFolder;
         }
 
         /// <summary>
@@ -197,7 +215,9 @@ namespace AgGrade.Controls
             {
                 InfoDock.ShowName(Field.Name.Substring(0, Field.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : Field.Name.Length), false);
                 ShowFieldUI();
-                FirstRender = true;
+
+                if (ShowPonding) ShowPondingMap();
+                if (ShowSurfaceFlow) ShowSurfaceFlowMap();
             }
             else
             {
@@ -221,7 +241,6 @@ namespace AgGrade.Controls
             if (CurrentSurvey != null)
             {
                 ShowSurveyUI();
-                FirstRender = true;
 
                 BoundaryMode = BoundaryModes.None;
                 ShowBoundaryMode(BoundaryMode);
@@ -293,6 +312,8 @@ namespace AgGrade.Controls
                         TractorLocationHistory.RemoveAt(0);
                     }
                 }
+
+                Renderer.RequestFrame();
             }
         }
 
@@ -332,65 +353,110 @@ namespace AgGrade.Controls
             }
         }
 
-#if SHOW_MAP_PERF
-        private long LastPerf = 0;
-#endif
-
-        private void RefreshMap
+        /// <summary>
+        /// Gets what to draw. Called on the drawing thread
+        /// </summary>
+        /// <returns>What to draw or null if the settings are not known yet</returns>
+        private MapScene? GetScene
             (
             )
         {
-#if SHOW_MAP_PERF
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-#endif
+            if ((_CurrentEquipmentSettings == null) || (_CurrentAppSettings == null)) return null;
 
-            MapCanvas.Image = MapGen.Generate(CurrentField, CurrentSurvey, MapCanvas.Width, MapCanvas.Height, false, ScaleFactor,
-                TractorFix, FrontScraperFix, RearScraperFix, TractorLocationHistory, _CurrentEquipmentSettings, _CurrentAppSettings,
-                ShowHaulArrows, MapType, TractorStyle, HaulPath, ShowSurfaceFlow, ShowPonding, ShowBenchmarks, ShowSatelliteBasemap,
-                ShowSurveyCoverage);
+            return new MapScene
+            {
+                Width = CanvasWidth,
+                Height = CanvasHeight,
+                ScaleFactor = ScaleFactor,
+                Field = CurrentField,
+                Survey = CurrentSurvey,
+                TractorFix = TractorFix,
+                FrontScraperFix = FrontScraperFix,
+                RearScraperFix = RearScraperFix,
+                EquipmentSettings = _CurrentEquipmentSettings,
+                HaulPath = HaulPath,
+                MapType = MapType,
+                TractorStyle = TractorStyle,
+                TractorColor = TractorColor,
+                ShowHaulArrows = ShowHaulArrows,
+                ShowSurfaceFlow = ShowSurfaceFlow,
+                ShowPonding = ShowPonding,
+                ShowBenchmarks = ShowBenchmarks,
+                ShowSatelliteBasemap = ShowSatelliteBasemap,
+                ShowSurveyCoverage = ShowSurveyCoverage,
+                BasemapDataFolder = BasemapDataFolder
+            };
+        }
+
+        /// <summary>
+        /// Called when a new frame has been drawn, usually on the drawing thread
+        /// </summary>
+        private void Renderer_OnFrameReady
+            (
+            )
+        {
+            // when the UI is busy only the newest frame matters
+            if (Interlocked.Exchange(ref IsShowFrameQueued, 1) == 1) return;
+
+            if (!RunOnUi(ShowFrame)) Volatile.Write(ref IsShowFrameQueued, 0);
+        }
+
+        /// <summary>
+        /// Called on the drawing thread when the map cannot be drawn
+        /// </summary>
+        /// <param name="Problem">Reason</param>
+        private void Renderer_OnFailed
+            (
+            Exception Problem
+            )
+        {
+            // report it in the same way as any other unexpected problem
+            RunOnUi(() => { throw new InvalidOperationException("The map cannot be drawn", Problem); });
+        }
+
+        /// <summary>
+        /// Performs an action on the UI thread without waiting for it
+        /// </summary>
+        /// <param name="UiAction">Action to perform</param>
+        /// <returns>true if it will be performed, false if the map is not on the screen</returns>
+        private bool RunOnUi
+            (
+            Action UiAction
+            )
+        {
+            if (!IsHandleCreated) return false;
+
+            try
+            {
+                BeginInvoke(UiAction);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                // the map was closed at the same time
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Shows the newest frame and how the tractor is moving
+        /// </summary>
+        private void ShowFrame
+            (
+            )
+        {
+            Volatile.Write(ref IsShowFrameQueued, 0);
+            MapCanvas.Invalidate();
 
 #if SHOW_MAP_PERF
-            sw.Stop();
-            LastPerf = sw.ElapsedMilliseconds;
-            ShowPerf();
+            InfoDock.ShowName(Renderer.LastFrameMs.ToString(), false);
 #endif
 
             double TrueHeading = TractorFix.Vector.TrackTrueDeg;
             if (TrueHeading >= 359.5) TrueHeading = 0;
 
             InfoDock.ShowMovement(TrueHeading.ToString("F1") + DegreeSymbol, TractorFix.Vector.SpeedMph.ToString("F1") + " MPH");
-
-            if (FirstRender)
-            {
-                FirstRender = false;
-
-                if (CurrentField != null)
-                {
-                    if (ShowPonding)
-                    {
-                        ShowPondingMap();
-                    }
-
-                    if (ShowSurfaceFlow)
-                    {
-                        ShowSurfaceFlowMap();
-                    }
-                }
-            }
         }
-
-#if SHOW_MAP_PERF
-        private void ShowPerf()
-        {
-            if (InvokeRequired)
-            {
-                BeginInvoke(new Action(ShowPerf));
-                return;
-            }
-            InfoDock.ShowName(LastPerf.ToString(), false);
-        }
-#endif
 
         /// <summary>
         /// Called when the front starts cutting
@@ -460,6 +526,7 @@ namespace AgGrade.Controls
             )
         {
             ScaleFactor = MapGenerator.CalculateScaleFactorToFit(CurrentField, GetFitSize().Width, GetFitSize().Height, TractorHeading());
+            Renderer.RequestFrame();
         }
 
         /// <summary>
@@ -472,6 +539,7 @@ namespace AgGrade.Controls
             if (ScaleFactor * ZOOM_FACTOR <= MAX_SCALE_FACTOR)
             {
                 ScaleFactor *= ZOOM_FACTOR;
+                Renderer.RequestFrame();
             }
         }
 
@@ -485,11 +553,41 @@ namespace AgGrade.Controls
             if (ScaleFactor / ZOOM_FACTOR >= MIN_SCALE_FACTOR)
             {
                 ScaleFactor /= ZOOM_FACTOR;
+                Renderer.RequestFrame();
             }
+        }
+
+        /// <summary>
+        /// Tells the drawing thread how big the map is
+        /// </summary>
+        private void UpdateCanvasSize
+            (
+            )
+        {
+            CanvasWidth = MapCanvas.Width;
+            CanvasHeight = MapCanvas.Height;
+        }
+
+        /// <summary>
+        /// Called when Windows has created the window for the map, which can happen more than once
+        /// </summary>
+        /// <param name="e">Not used</param>
+        protected override void OnHandleCreated
+            (
+            EventArgs e
+            )
+        {
+            base.OnHandleCreated(e);
+
+            // a frame that was waiting to be shown is lost with the old window, and would stop later ones from being shown
+            Volatile.Write(ref IsShowFrameQueued, 0);
+            Renderer.RequestFrame();
         }
 
         private void MapCanvas_SizeChanged(object sender, EventArgs e)
         {
+            UpdateCanvasSize();
+
             if (_CurrentAppSettings != null)
             {
                 if (CurrentField != null)
@@ -497,6 +595,8 @@ namespace AgGrade.Controls
                     ScaleFactor = MapGenerator.CalculateScaleFactorToFit(CurrentField, GetFitSize().Width, GetFitSize().Height, TractorHeading());
                 }
             }
+
+            Renderer.RequestFrame();
         }
 
         /// <summary>
@@ -559,6 +659,8 @@ namespace AgGrade.Controls
             {
                 TractorStyle = MapGenerator.TractorStyles.Arrow;
             }
+
+            Renderer.RequestFrame();
         }
 
         /// <summary>
@@ -584,7 +686,7 @@ namespace AgGrade.Controls
             )
         {
             SurfaceFlowElevationType = FlowMapGenerator.ElevationTypes.Current;
-            MapGen.CalculateSurfaceFlow(SurfaceFlowElevationType);
+            MapGen.CalculateSurfaceFlow(CurrentField, SurfaceFlowElevationType);
         }
 
         /// <summary>
@@ -634,7 +736,7 @@ namespace AgGrade.Controls
             PondingElevationType = FlowMapGenerator.ElevationTypes.Current;
             double curveNumber = _CurrentAppSettings?.PondingCurveNumber ?? 85;
             double rainfallMm = _CurrentAppSettings?.PondingRainfallMm ?? 50;
-            MapGen.CalculatePonding(PondingElevationType, curveNumber, rainfallMm, 50);
+            MapGen.CalculatePonding(CurrentField, PondingElevationType, curveNumber, rainfallMm, 50);
         }
 
         private void Map_Load(object sender, EventArgs e)
@@ -745,7 +847,8 @@ namespace AgGrade.Controls
                     b.NumberofFills = 0;
                 }
 
-                MapGen.ClearTileCache();
+                CurrentField.MarkAllBinsChanged();
+                Renderer.RequestFrame();
             }
         }
     }

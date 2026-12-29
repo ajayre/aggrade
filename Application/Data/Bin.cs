@@ -13,7 +13,6 @@ public class Bin
     public double InitialElevationM { get; set; }
     public double CurrentElevationM { get; set; }
     public double TargetElevationM { get; set; }
-    public bool Dirty { get; set; }
     public uint NumberOfCuts { get; set; }
     public uint NumberofFills { get; set; }
     public int HaulPath {  get; set; }

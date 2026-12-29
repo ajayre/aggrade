@@ -43,6 +43,9 @@
     <Compile Update="Controls\MapOptionsDock.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Update="Controls\MapSurface.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Controls\MiniMap.cs">
       <SubType>UserControl</SubType>
     </Compile>

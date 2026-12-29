@@ -227,22 +227,7 @@ namespace AgGrade.Controller
                         return BytesRead;
                     }
 
-                    EndPoint remoteEP = _remoteEndPoint;
-                    int received = _udpClient.Client.ReceiveFrom(_datagramBuffer, 0, _datagramBuffer.Length, SocketFlags.None, ref remoteEP);
-
-                    if (remoteEP is IPEndPoint ipEndPoint)
-                    {
-                        _remoteEndPoint = ipEndPoint;
-                    }
-
-                    if (received <= 0)
-                    {
-                        continue;
-                    }
-
-                    Array.Copy(_datagramBuffer, 0, _receiveBuffer, 0, received);
-                    _receiveBufferLength = received;
-                    _receiveBufferIndex = 0;
+                    ReceiveDatagram();
                 }
             }
             catch (SocketException ex)
@@ -265,6 +250,58 @@ namespace AgGrade.Controller
                 Status = (int)PacketStatus.PayloadError;
                 Reset();
                 return 0;
+            }
+        }
+
+        /// <summary>
+        /// Moves the next datagram from the socket into the receive buffer
+        /// </summary>
+        private void ReceiveDatagram()
+        {
+            EndPoint remoteEP = _remoteEndPoint;
+            int received = _udpClient.Client.ReceiveFrom(_datagramBuffer, 0, _datagramBuffer.Length, SocketFlags.None, ref remoteEP);
+
+            if (remoteEP is IPEndPoint ipEndPoint)
+            {
+                _remoteEndPoint = ipEndPoint;
+            }
+
+            if (received <= 0)
+            {
+                return;
+            }
+
+            Array.Copy(_datagramBuffer, 0, _receiveBuffer, 0, received);
+            _receiveBufferLength = received;
+            _receiveBufferIndex = 0;
+        }
+
+        /// <summary>
+        /// Waits until there is unread data. Uses no processor time while waiting.
+        /// Must be called on the same thread as Available
+        /// </summary>
+        /// <param name="timeoutMs">Longest time to wait in milliseconds</param>
+        public void WaitForInput(int timeoutMs)
+        {
+            const int MICROSECONDS_PER_MILLISECOND = 1000;
+
+            try
+            {
+                if (HasPendingInput) return;
+
+                bool ready = _udpClient.Client.Poll(timeoutMs * MICROSECONDS_PER_MILLISECOND, SelectMode.SelectRead);
+
+                // Windows reports a socket as ready when an earlier send failed because the controller is not there.
+                // The error has to be read to clear it, otherwise every wait would end immediately
+                if (ready && _udpClient.Client.Available <= 0)
+                {
+                    ReceiveDatagram();
+                }
+            }
+            catch (Exception)
+            {
+                // the socket has an error or has been closed, so make sure the caller does not loop without pausing
+                System.Threading.Thread.Sleep(1);
             }
         }
 

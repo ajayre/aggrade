@@ -134,6 +134,9 @@ namespace AgGrade.Controls
             FlowBtn.IsOn = ShowSurfaceFlow;
             PondingBtn.IsOn = ShowPonding;
             ToggleSurveyCoverageBtn.IsOn = ShowSurveyCoverage;
+
+            // show the change right away
+            Renderer.RequestFrame();
         }
 
         /// <summary>
@@ -188,7 +191,8 @@ namespace AgGrade.Controls
             (
             )
         {
-            RefreshMap();
+            Renderer.DrawNow();
+            MapCanvas.Invalidate();
         }
 
         /// <summary>
@@ -199,6 +203,8 @@ namespace AgGrade.Controls
             )
         {
             RefreshTimer.Stop();
+            MapCanvas.Renderer = null;
+            Renderer.Dispose();
         }
     }
 }

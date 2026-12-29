@@ -114,6 +114,11 @@ namespace AgGrade.Data
         public int GridWidth { get; private set; }
         public int GridHeight { get; private set; }
 
+        // used by the map to find out which bins to draw again. The number goes up by one with every change
+        private readonly object ChangeLock = new object();
+        private long ChangeNumber;
+        private long[] RowChangeNumbers = new long[0];
+
         public Field()
         {
             TopologyPoints = new List<TopologyPoint>();
@@ -262,6 +267,8 @@ namespace AgGrade.Data
             {
                 direction.Location = UTM.OffsetLocation(direction.Location, deltaEastingM, deltaNorthingM);
             }
+
+            MarkAllBinsChanged();
         }
 
         /// <summary>
@@ -333,8 +340,84 @@ namespace AgGrade.Data
             int binGridX = (int)Math.Floor((Pos.Easting - FieldMinX) / BIN_SIZE_M);
             int binGridY = (int)Math.Floor((Pos.Northing - FieldMinY) / BIN_SIZE_M);
 
-            // Find and return the bin with matching X and Y coordinates
-            return Bins.FirstOrDefault(bin => bin.X == binGridX && bin.Y == binGridY);
+            return GetBin(binGridX, binGridY);
+        }
+
+        /// <summary>
+        /// Gets the bin at a position in the bin grid
+        /// </summary>
+        /// <param name="BinGridX">Bin grid X index</param>
+        /// <param name="BinGridY">Bin grid Y index</param>
+        /// <returns>Bin or null if there is no bin there</returns>
+        public Bin? GetBin
+            (
+            int BinGridX,
+            int BinGridY
+            )
+        {
+            // called for every bin under the blades several times per second, so never search the list of bins
+            if (BinGrid == null) return null;
+            if ((BinGridX < 0) || (BinGridY < 0) || (BinGridX >= BinGrid.GetLength(1)) || (BinGridY >= BinGrid.GetLength(0))) return null;
+
+            return BinGrid[BinGridY, BinGridX];
+        }
+
+        /// <summary>
+        /// Records that a bin looks different so the map draws it again. Must be called after the bin has been changed
+        /// </summary>
+        /// <param name="ChangedBin">Bin that has changed</param>
+        public void MarkBinChanged
+            (
+            Bin ChangedBin
+            )
+        {
+            lock (ChangeLock)
+            {
+                ChangeNumber++;
+                if ((ChangedBin.Y >= 0) && (ChangedBin.Y < RowChangeNumbers.Length)) RowChangeNumbers[ChangedBin.Y] = ChangeNumber;
+            }
+        }
+
+        /// <summary>
+        /// Records that all of the bins look different so the map draws them again
+        /// </summary>
+        public void MarkAllBinsChanged
+            (
+            )
+        {
+            lock (ChangeLock)
+            {
+                ChangeNumber++;
+                Array.Fill(RowChangeNumbers, ChangeNumber);
+            }
+        }
+
+        /// <summary>
+        /// Gets the rows of the bin grid that contain bins that have changed
+        /// </summary>
+        /// <param name="Since">Change number returned by the previous call</param>
+        /// <param name="ChangedRows">On return contains the rows that have changed</param>
+        /// <returns>Change number to use for the next call</returns>
+        public long GetChangedRows
+            (
+            long Since,
+            List<int> ChangedRows
+            )
+        {
+            ChangedRows.Clear();
+
+            lock (ChangeLock)
+            {
+                if (ChangeNumber != Since)
+                {
+                    for (int Row = 0; Row < RowChangeNumbers.Length; Row++)
+                    {
+                        if (RowChangeNumbers[Row] > Since) ChangedRows.Add(Row);
+                    }
+                }
+
+                return ChangeNumber;
+            }
         }
 
         /// <summary>
@@ -412,7 +495,7 @@ namespace AgGrade.Data
                         if (intersectionArea >= minRequiredArea)
                         {
                             // Find the bin at this grid position
-                            Bin? bin = Bins.FirstOrDefault(b => b.X == x && b.Y == y);
+                            Bin? bin = GetBin(x, y);
                             if (bin != null)
                             {
                                 result.Add(bin);
@@ -893,7 +976,7 @@ namespace AgGrade.Data
             while (true)
             {
                 // Find the bin at this grid position
-                Bin? bin = Bins.FirstOrDefault(b => b.X == x && b.Y == y);
+                Bin? bin = GetBin(x, y);
                 if (bin != null)
                 {
                     result.Add(bin);
@@ -1023,6 +1106,7 @@ namespace AgGrade.Data
 
             // construct bin grid to access bins vix y, x
             BinGrid = CreateBinsGrid();
+            RowChangeNumbers = new long[GridHeight];
 
             string OutFolder = System.IO.Path.GetDirectoryName(Assembly.GetEntryAssembly()!.Location)! + Path.DirectorySeparatorChar;
             FlowMapGenerator FlowGen = new FlowMapGenerator();

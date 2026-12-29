@@ -128,6 +128,10 @@ namespace AgGrade.Controller
         private IMUValue RearScraperBucketIMU = new IMUValue();
 
         private DateTime LastRxPingTime;
+        // longest time to wait for data. Must be much shorter than the packet timeout, because an incomplete
+        // packet is only thrown away when the channel is checked again
+        private const int RECEIVE_WAIT_MS = 10;
+
         private Thread ReceiveThread = null;
         private Thread WorkThread = null;
         private volatile bool WorkThreadCancellationRequested = false;
@@ -491,9 +495,9 @@ namespace AgGrade.Controller
                 {
                     WorkSignal.Set();
                 }
-                else if (!ControllerChannel.HasPendingInput)
+                else
                 {
-                    Thread.Sleep(0);
+                    ControllerChannel.WaitForInput(RECEIVE_WAIT_MS);
                 }
             }
         }

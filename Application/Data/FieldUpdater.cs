@@ -491,8 +491,8 @@ namespace AgGrade.Data
                         {
                             // increase bin height
                             BinToFill.Field.FillBin(BinToFill, FillHeightM);
-                            BinToFill.Dirty = true;
                             BinToFill.NumberofFills++;
+                            BinToFill.Field.MarkBinChanged(BinToFill);
 
                             // update volume, can't go negative
                             FrontCutVolumeBCY -= BIN_SIZE_M * BIN_SIZE_M * FillHeightM * CUBIC_YARDS_PER_CUBIC_METER;
@@ -538,8 +538,8 @@ namespace AgGrade.Data
                         {
                             // increase bin height
                             BinToFill.Field.FillBin(BinToFill, FillHeightM);
-                            BinToFill.Dirty = true;
                             BinToFill.NumberofFills++;
+                            BinToFill.Field.MarkBinChanged(BinToFill);
 
                             // update volume, can't go negative
                             RearCutVolumeBCY -= BIN_SIZE_M * BIN_SIZE_M * FillHeightM * CUBIC_YARDS_PER_CUBIC_METER;
@@ -580,8 +580,8 @@ namespace AgGrade.Data
                         {
                             // reduce bin height
                             BinToCut.Field.CutBin(BinToCut, -CutHeightM);
-                            BinToCut.Dirty = true;
                             BinToCut.NumberOfCuts++;
+                            BinToCut.Field.MarkBinChanged(BinToCut);
 
                             // update volume
                             FrontCutVolumeBCY += BIN_SIZE_M * BIN_SIZE_M * -CutHeightM * CUBIC_YARDS_PER_CUBIC_METER;
@@ -618,8 +618,8 @@ namespace AgGrade.Data
                         {
                             // reduce bin height
                             BinToCut.Field.CutBin(BinToCut, -CutHeightM);
-                            BinToCut.Dirty = true;
                             BinToCut.NumberOfCuts++;
+                            BinToCut.Field.MarkBinChanged(BinToCut);
 
                             // update volume
                             RearCutVolumeBCY += BIN_SIZE_M * BIN_SIZE_M * -CutHeightM * CUBIC_YARDS_PER_CUBIC_METER;

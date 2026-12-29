@@ -65,6 +65,12 @@ namespace AgGrade.Data
 
         public List<Benchmark> Benchmarks = new List<Benchmark>();
 
+        /// <summary>
+        /// Must be held while adding or removing points and benchmarks, and while the map copies them,
+        /// because the map is drawn on its own thread
+        /// </summary>
+        public readonly object PointsLock = new object();
+
         public string Name
         {
             get
@@ -121,7 +127,10 @@ namespace AgGrade.Data
             }
 
             Benchmark benchmark = new Benchmark(Location, name, storedElevationM);
-            Benchmarks.Add(benchmark);
+            lock (PointsLock)
+            {
+                Benchmarks.Add(benchmark);
+            }
             return benchmark;
         }
 

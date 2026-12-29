@@ -28,8 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            MapCanvas = new PictureBox();
-            ((System.ComponentModel.ISupportInitialize)MapCanvas).BeginInit();
+            MapCanvas = new MapSurface();
             SuspendLayout();
             // 
             // MapCanvas
@@ -38,7 +37,6 @@
             MapCanvas.Location = new Point(0, 0);
             MapCanvas.Name = "MapCanvas";
             MapCanvas.Size = new Size(1280, 800);
-            MapCanvas.SizeMode = PictureBoxSizeMode.CenterImage;
             MapCanvas.TabIndex = 0;
             MapCanvas.TabStop = false;
             MapCanvas.SizeChanged += MapCanvas_SizeChanged;
@@ -52,12 +50,11 @@
             Name = "Map";
             Size = new Size(1280, 800);
             Load += Map_Load;
-            ((System.ComponentModel.ISupportInitialize)MapCanvas).EndInit();
             ResumeLayout(false);
         }
 
         #endregion
 
-        private PictureBox MapCanvas;
+        private MapSurface MapCanvas;
     }
 }
