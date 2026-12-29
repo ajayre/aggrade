@@ -124,7 +124,7 @@ namespace AgGrade.Controls
         {
             ValidateStatusAndSettings();
 
-            Angle1.ForeColor = PanColor;
+            Angle1.ForeColor = UiTheme.MapText(PanColor);
         }
 
         /// <summary>

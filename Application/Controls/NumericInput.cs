@@ -127,16 +127,16 @@ namespace AgGrade.Controls
             {
                 if (Unsigned && NewValue < 0)
                 {
-                    ValueInput.BackColor = Color.Pink;
+                    ValueInput.BackColor = UiTheme.Palette.InvalidInput;
                 }
                 else
                 {
-                    ValueInput.BackColor = Color.White;
+                    ValueInput.BackColor = UiTheme.Palette.Input;
                 }
             }
             else
             {
-                ValueInput.BackColor = Color.Pink;
+                ValueInput.BackColor = UiTheme.Palette.InvalidInput;
             }
         }
 

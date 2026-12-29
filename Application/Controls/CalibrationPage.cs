@@ -18,6 +18,12 @@ namespace AgGrade.Controls
 {
     public partial class CalibrationPage : UserControl
     {
+        /// <summary>Space around the list of options in pixels. Small so that all options fit without scrolling</summary>
+        private const int OPTIONS_MARGIN = 9;
+
+        /// <summary>Space between groups of options in pixels</summary>
+        private const int OPTIONS_SPACING = 8;
+
         private Panel? OptionsTable = null;
         private Wizard? Wizard = null;
 
@@ -59,10 +65,11 @@ namespace AgGrade.Controls
             )
         {
             OptionsTable = new Panel();
-            OptionsTable.Width = Content.Width - 44;
-            OptionsTable.Height = Content.Height - 44;
-            OptionsTable.Left = 22;
-            OptionsTable.Top = 22;
+            OptionsTable.Width = Content.Width - (OPTIONS_MARGIN * 2);
+            OptionsTable.Height = Content.Height - (OPTIONS_MARGIN * 2);
+            OptionsTable.Left = OPTIONS_MARGIN;
+            OptionsTable.Top = OPTIONS_MARGIN;
+            OptionsTable.AutoScroll = true;
             OptionsTable.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             OptionsTable.Visible = true;
             OptionsTable.Parent = Content;
@@ -83,7 +90,7 @@ namespace AgGrade.Controls
             {
                 // create spacer
                 var spacerpanel = new Panel();
-                spacerpanel.Height = 20;
+                spacerpanel.Height = OPTIONS_SPACING;
                 spacerpanel.Dock = DockStyle.Top;
                 OptionsTable.Controls.Add(spacerpanel);
 
@@ -98,7 +105,7 @@ namespace AgGrade.Controls
             {
                 // create spacer
                 var spacerpanel = new Panel();
-                spacerpanel.Height = 20;
+                spacerpanel.Height = OPTIONS_SPACING;
                 spacerpanel.Dock = DockStyle.Top;
                 OptionsTable.Controls.Add(spacerpanel);
 
@@ -115,7 +122,7 @@ namespace AgGrade.Controls
             {
                 // create spacer
                 var spacerpanel = new Panel();
-                spacerpanel.Height = 20;
+                spacerpanel.Height = OPTIONS_SPACING;
                 spacerpanel.Dock = DockStyle.Top;
                 OptionsTable.Controls.Add(spacerpanel);
 
@@ -176,6 +183,8 @@ namespace AgGrade.Controls
         /// <param name="obj"></param>
         private void Wizard_ExitWizard(object obj)
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideWizard();
             ShowOptions();
 
@@ -191,6 +200,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Field Location";
@@ -207,6 +218,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Tractor Antenna Location";
@@ -223,6 +236,8 @@ namespace AgGrade.Controls
             )
         {
             IMUs IMU = (IMUs)(Sender as ButtonPanel)!.Tag!;
+
+            using RedrawPause Pause = new RedrawPause(Content);
 
             HideOptions();
             ShowWizard();
@@ -260,6 +275,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Front Blade Height";
@@ -276,6 +293,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Rear Blade Height";
@@ -292,6 +311,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Front Bucket Angle";
@@ -307,6 +328,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Rear Bucket Angle";
@@ -322,6 +345,8 @@ namespace AgGrade.Controls
             object Sender
             )
         {
+            using RedrawPause Pause = new RedrawPause(Content);
+
             HideOptions();
             ShowWizard();
             Wizard!.Name = "Front Apron Angle";

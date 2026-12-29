@@ -60,7 +60,7 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.Green;
+            BackColor = Color.FromArgb(26, 29, 26);
             ClientSize = new Size(982, 527);
             Controls.Add(pictureBox1);
             Controls.Add(VersionLabel);

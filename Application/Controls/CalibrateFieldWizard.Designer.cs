@@ -29,7 +29,7 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            Pages = new TabControl();
+            Pages = new ThemedTabControl();
             tabPage1 = new TabPage();
             BMOffset = new TextBox();
             textBox2 = new TextBox();

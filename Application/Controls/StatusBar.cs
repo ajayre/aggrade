@@ -1,23 +1,20 @@
-﻿using AgGrade.Properties;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Timers;
 using System.Windows.Forms;
-using System.Threading;
 
-using Timer = System.Timers.Timer;
-using System.DirectoryServices.ActiveDirectory;
+using Timer = System.Windows.Forms.Timer;
 
 namespace AgGrade.Controls
 {
-    public partial class StatusBar : UserControl
+    /// <summary>
+    /// Dock that shows a light for each sensor, and a banner when there is an emergency stop
+    /// </summary>
+    public class StatusBar : FloatingDock
     {
+        /// <summary>
+        /// Possible states for a light
+        /// </summary>
         public enum LedState
         {
             OKFlash,
@@ -27,6 +24,9 @@ namespace AgGrade.Controls
             Warning
         }
 
+        /// <summary>
+        /// The lights that can be shown
+        /// </summary>
         public enum Leds
         {
             Controller,
@@ -43,152 +43,120 @@ namespace AgGrade.Controls
             RearHeight
         }
 
-        private class Led
+        /// <summary>
+        /// A labeled group of lights
+        /// </summary>
+        private class LedGroup
         {
-            public Leds led;
-            public PictureBox UI;
-            public LedState State;
-            public bool On;
-
-            public Led
-                (
-                Leds led,
-                PictureBox UI,
-                LedState State
-                )
-            {
-                this.led = led;
-                this.UI = UI;
-                this.State = State;
-
-                Update();
-            }
+            public string Label;
+            public float Left;
+            public float Top;
+            public Leds[] Members;
 
             /// <summary>
-            /// Updates the state of an LED
+            /// Creates a group
             /// </summary>
-            public void Update
+            /// <param name="Label">Text before the lights</param>
+            /// <param name="Left">Left edge before scaling</param>
+            /// <param name="Top">Top edge below any banner, before scaling</param>
+            /// <param name="Members">Lights in the order they are shown</param>
+            public LedGroup
                 (
+                string Label,
+                float Left,
+                float Top,
+                params Leds[] Members
                 )
             {
-                if (UI == null) return;
-
-                Image newImage = null;
-                switch (State)
-                {
-                    case LedState.Disabled:
-                        newImage = Resources.led_grey_24px;
-                        break;
-
-                    case LedState.Error:
-                        if (On)
-                        {
-                            newImage = Resources.led_red_24px;
-                        }
-                        else
-                        {
-                            newImage = Resources.led_off_24px;
-                        }
-                        break;
-
-                    case LedState.OKFlash:
-                        if (On)
-                        {
-                            newImage = Resources.led_green_24px;
-                        }
-                        else
-                        {
-                            newImage = Resources.led_off_24px;
-                        }
-                        break;
-
-                    case LedState.OK:
-                        newImage = Resources.led_green_24px;
-                        break;
-
-                    case LedState.Warning:
-                        newImage = Resources.led_orange_24px;
-                        break;
-                }
-
-                // Always set the image (even if it's the same) to ensure the UI updates
-                UI.Image = newImage;
-                // Force immediate repaint
-                UI.Invalidate();
-                UI.Refresh();
-                UI.Update();
+                this.Label = Label;
+                this.Left = Left;
+                this.Top = Top;
+                this.Members = Members;
             }
         }
 
         private const int ERROR_FLASH_PERIOD_MS = 600;
 
-        private Timer FlashTimer = new Timer();
-        private Led Controller;
-        private Led TractorRTK;
-        private Led FrontRTK;
-        private Led RearRTK;
-        private Led TractorIMU;
-        private Led FrontIMU;
-        //private Led FrontApronIMU;
-        private Led FrontBucketIMU;
-        private Led RearBucketIMU;
-        private Led RearIMU;
-        private Led FrontHeight;
-        private Led RearHeight;
-        private List<Led> SupportedLeds;
+        private const float DOCK_WIDTH = 276F;
+        private const float LEDS_HEIGHT = 68F;
+        private const float BANNER_HEIGHT = 44F;
+        private const float BANNER_FONT_PX = 20F;
+        private const float LABEL_FONT_PX = 13F;
+        private const float LEFT_COLUMN = 16F;
+        private const float RIGHT_COLUMN = 156F;
+        private const float FIRST_ROW = 11F;
+        private const float SECOND_ROW = 37F;
+        private const float ROW_HEIGHT = 20F;
+        private const float LABEL_GAP = 7F;
+        private const float LED_SIZE = 14F;
+        private const float LED_PITCH = 20F;
 
+        /// <summary>The groups of lights</summary>
+        private readonly LedGroup[] Groups =
+        {
+            new LedGroup("CTRL", LEFT_COLUMN, FIRST_ROW, Leds.Controller),
+            new LedGroup("RTK", RIGHT_COLUMN, FIRST_ROW, Leds.TractorRTK, Leds.FrontRTK, Leds.RearRTK),
+            new LedGroup("IMU", LEFT_COLUMN, SECOND_ROW, Leds.TractorIMU, Leds.FrontIMU, Leds.RearIMU, Leds.FrontBucketIMU, Leds.RearBucketIMU),
+            new LedGroup("HEIGHT", RIGHT_COLUMN, SECOND_ROW, Leds.FrontHeight, Leds.RearHeight)
+        };
+
+        private readonly Dictionary<Leds, LedState> States = new Dictionary<Leds, LedState>();
+        private readonly Timer FlashTimer = new Timer();
+        private bool FlashOn = false;
+        private bool LedsHidden = false;
+
+        /// <summary>
+        /// Raised when the size of the dock changes because the emergency stop banner is shown or hidden
+        /// </summary>
+        public event Action? OnArrangementChanged = null;
+
+        private bool _ShowEStop = false;
         /// <summary>
         /// Show and hide the emergency stop banner
         /// </summary>
         public bool ShowEStop
         {
-            get
-            {
-                return EStopBanner.Visible;
-            }
-
+            get { return _ShowEStop; }
             set
             {
-                EStopBanner.Visible = value;
+                if (_ShowEStop != value)
+                {
+                    _ShowEStop = value;
+                    Arrange();
+                }
             }
         }
 
-        public StatusBar()
+        /// <summary>
+        /// Creates the dock with all lights disabled
+        /// </summary>
+        public StatusBar
+            (
+            )
         {
-            InitializeComponent();
-
-            Controller = new Led(Leds.Controller, ControllerLed, LedState.Disabled);
-            TractorRTK = new Led(Leds.TractorRTK, TractorRTKLed, LedState.Disabled);
-            FrontRTK = new Led(Leds.FrontRTK, FrontRTKLed, LedState.Disabled);
-            RearRTK = new Led(Leds.RearRTK, RearRTKLed, LedState.Disabled);
-            TractorIMU = new Led(Leds.TractorIMU, TractorIMULed, LedState.Disabled);
-            FrontIMU = new Led(Leds.FrontIMU, FrontIMULed, LedState.Disabled);
-            //FrontApronIMU = new Led(Leds.FrontApronIMU, FrontApronLed, LedState.Disabled);
-            FrontBucketIMU = new Led(Leds.FrontBucketIMU, FrontBucketLed, LedState.Disabled);
-            RearIMU = new Led(Leds.RearIMU, RearIMULed, LedState.Disabled);
-            RearBucketIMU = new Led(Leds.RearBucketIMU, RearBucketLed, LedState.Disabled);
-            FrontHeight = new Led(Leds.FrontHeight, FrontHeightLed, LedState.Disabled);
-            RearHeight = new Led(Leds.RearHeight, RearHeightLed, LedState.Disabled);
-
-            SupportedLeds = new List<Led>();
-            SupportedLeds.Add(Controller);
-            SupportedLeds.Add(TractorRTK);
-            SupportedLeds.Add(FrontRTK);
-            SupportedLeds.Add(RearRTK);
-            SupportedLeds.Add(TractorIMU);
-            SupportedLeds.Add(FrontIMU);
-            //SupportedLeds.Add(FrontApronIMU);
-            SupportedLeds.Add (FrontBucketIMU);
-            SupportedLeds.Add(RearIMU);
-            SupportedLeds.Add(RearBucketIMU);
-            SupportedLeds.Add(FrontHeight);
-            SupportedLeds.Add(RearHeight);
+            foreach (Leds Led in Enum.GetValues<Leds>())
+            {
+                States[Led] = LedState.Disabled;
+            }
 
             FlashTimer.Interval = ERROR_FLASH_PERIOD_MS;
-            FlashTimer.Elapsed += FlashTimer_Elapsed;
+            FlashTimer.Tick += FlashTimer_Tick;
             FlashTimer.Start();
 
-            EStopBanner.Visible = false;
+            Arrange();
+        }
+
+        /// <summary>
+        /// Stops the timer when the dock is no longer needed
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed</param>
+        protected override void Dispose
+            (
+            bool disposing
+            )
+        {
+            if (disposing) FlashTimer.Dispose();
+            base.Dispose(disposing);
         }
 
         /// <summary>
@@ -198,15 +166,8 @@ namespace AgGrade.Controls
             (
             )
         {
-            foreach (Led led in SupportedLeds)
-            {
-                led.UI.Visible = false;
-            }
-
-            CtrlLabel.Visible = false;
-            RtkLabel.Visible = false;
-            HeightLabel.Visible = false;
-            ImuLabel.Visible = false;
+            LedsHidden = true;
+            Arrange();
         }
 
         /// <summary>
@@ -227,17 +188,10 @@ namespace AgGrade.Controls
                 return;
             }
 
-            // Double-check we're on the UI thread and control is ready
-            if (SupportedLeds == null) return;
-
-            foreach (Led l in SupportedLeds)
+            if (States[led] != NewState)
             {
-                if (l.led == led)
-                {
-                    l.State = NewState;
-                    l.Update();
-                    break;
-                }
+                States[led] = NewState;
+                Invalidate();
             }
         }
 
@@ -246,34 +200,108 @@ namespace AgGrade.Controls
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void FlashTimer_Elapsed(object? sender, ElapsedEventArgs e)
+        private void FlashTimer_Tick
+            (
+            object? sender,
+            EventArgs e
+            )
         {
-            // Ensure UI updates happen on the UI thread
-            if (InvokeRequired)
+            FlashOn = !FlashOn;
+            if (States.ContainsValue(LedState.Error) || States.ContainsValue(LedState.OKFlash)) Invalidate();
+        }
+
+        /// <summary>
+        /// Resizes the dock for what has to be shown
+        /// </summary>
+        private void Arrange
+            (
+            )
+        {
+            float DockHeight = (LedsHidden ? 0 : LEDS_HEIGHT) + (ShowEStop ? BANNER_HEIGHT : 0);
+
+            // an emergency stop has to be visible even when the lights are hidden
+            Visible = DockHeight > 0;
+            if (DockHeight > 0) DesignSize = new SizeF(DOCK_WIDTH, DockHeight);
+
+            Invalidate();
+            OnArrangementChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Gets the color for a light
+        /// </summary>
+        /// <param name="State">State of the light</param>
+        /// <returns>Color to show now</returns>
+        private Color GetLedColor
+            (
+            LedState State
+            )
+        {
+            UiPalette Colors = UiTheme.Palette;
+
+            switch (State)
             {
-                BeginInvoke(new Action(() => FlashTimer_Elapsed(sender, e)));
-                return;
+                case LedState.OK: return Colors.LedOk;
+                case LedState.OKFlash: return FlashOn ? Colors.LedOk : Colors.LedOff;
+                case LedState.Warning: return Colors.LedWarning;
+                case LedState.Error: return FlashOn ? Colors.LedError : Colors.LedOff;
+                default: return Colors.LedDisabled;
+            }
+        }
+
+        /// <summary>
+        /// Draws the banner and the lights
+        /// </summary>
+        /// <param name="Canvas">Surface to draw on</param>
+        protected override void PaintContent
+            (
+            Graphics Canvas
+            )
+        {
+            float LedsTop = 0;
+
+            if (ShowEStop)
+            {
+                using (SolidBrush BannerBrush = new SolidBrush(UiPalette.STOP_FILL))
+                using (SolidBrush BannerTextBrush = new SolidBrush(UiPalette.ON_FILL_TEXT))
+                using (StringFormat Centered = new StringFormat())
+                {
+                    Centered.Alignment = StringAlignment.Center;
+                    Centered.LineAlignment = StringAlignment.Center;
+                    RectangleF Banner = new RectangleF(0, 0, DOCK_WIDTH, BANNER_HEIGHT);
+                    Canvas.FillRectangle(BannerBrush, Banner);
+                    Canvas.DrawString("EMERGENCY STOP", UiFonts.Get(BANNER_FONT_PX), BannerTextBrush, Banner, Centered);
+                }
+
+                LedsTop = BANNER_HEIGHT;
             }
 
-            foreach (Led l in SupportedLeds)
+            if (LedsHidden) return;
+
+            Font LabelFont = UiFonts.Get(LABEL_FONT_PX);
+            using (SolidBrush LabelBrush = new SolidBrush(UiTheme.Palette.TextDim))
+            using (Pen LedOutline = new Pen(UiTheme.Palette.Border, 1))
+            using (StringFormat Middle = new StringFormat(StringFormat.GenericTypographic))
             {
-                if (l.State == LedState.Error)
-                {
-                    if (l.On)
-                        l.On = false;
-                    else
-                        l.On = true;
+                Middle.LineAlignment = StringAlignment.Center;
 
-                    l.Update();
-                }
-                else if (l.State == LedState.OKFlash)
+                foreach (LedGroup Group in Groups)
                 {
-                    if (l.On)
-                        l.On = false;
-                    else
-                        l.On = true;
+                    float LabelWidth = Canvas.MeasureString(Group.Label, LabelFont, PointF.Empty, StringFormat.GenericTypographic).Width;
+                    RectangleF LabelBounds = new RectangleF(Group.Left, LedsTop + Group.Top, DOCK_WIDTH, ROW_HEIGHT);
+                    Canvas.DrawString(Group.Label, LabelFont, LabelBrush, LabelBounds, Middle);
 
-                    l.Update();
+                    float LedLeft = Group.Left + LabelWidth + LABEL_GAP;
+                    float LedTop = LedsTop + Group.Top + ((ROW_HEIGHT - LED_SIZE) / 2);
+                    foreach (Leds Led in Group.Members)
+                    {
+                        using (SolidBrush LedBrush = new SolidBrush(GetLedColor(States[Led])))
+                        {
+                            Canvas.FillEllipse(LedBrush, LedLeft, LedTop, LED_SIZE, LED_SIZE);
+                        }
+                        Canvas.DrawEllipse(LedOutline, LedLeft, LedTop, LED_SIZE, LED_SIZE);
+                        LedLeft += LED_PITCH;
+                    }
                 }
             }
         }

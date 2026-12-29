@@ -28,7 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            Pages = new TabControl();
+            Pages = new ThemedTabControl();
             tabPage1 = new TabPage();
             textBox7 = new TextBox();
             textBox6 = new TextBox();

@@ -10,10 +10,13 @@ using System.Windows.Forms;
 
 namespace AgGrade.Controls
 {
-    public partial class FieldPanel : UserControl
+    public partial class FieldPanel : UserControl, IThemed
     {
-        private Color COLOR1 = Color.FromArgb(0xCB, 0x9C, 0x52);
-        private Color COLOR2 = Color.FromArgb(0xD6, 0xB2, 0x79);
+        /// <summary>Icon before it was recolored for the theme</summary>
+        private Image? OriginalIcon = null;
+
+        /// <summary>Icon on the basemap button before it was recolored for the theme</summary>
+        private readonly Image OriginalMapIcon = Properties.Resources.basemap_48px;
 
         public event Action<object> OnClicked = null;
         public event Action<object> OnDownloadBasemap = null;
@@ -38,8 +41,12 @@ namespace AgGrade.Controls
 
         public Image? DisplayIcon
         {
-            get { return Icon.BackgroundImage; }
-            set { Icon.BackgroundImage = value; }
+            get { return OriginalIcon; }
+            set
+            {
+                OriginalIcon = value;
+                ApplyTheme();
+            }
         }
 
         public bool ShowMapButton
@@ -69,21 +76,26 @@ namespace AgGrade.Controls
             set
             {
                 _Odd = value;
-                if (Odd)
-                {
-                    FieldName.BackColor = COLOR1;
-                    LastModified.BackColor = COLOR1;
-                    Icon.BackColor = COLOR1;
-                    MapIconBtn.BackColor = COLOR1;
-                }
-                else
-                {
-                    FieldName.BackColor = COLOR2;
-                    LastModified.BackColor = COLOR2;
-                    Icon.BackColor = COLOR2;
-                    MapIconBtn.BackColor = COLOR2;
-                }
+                ApplyTheme();
             }
+        }
+
+        /// <summary>
+        /// Updates the row to match the current theme
+        /// </summary>
+        public void ApplyTheme
+            (
+            )
+        {
+            Color RowColor = Odd ? UiTheme.Palette.RowOdd : UiTheme.Palette.RowEven;
+            FieldName.BackColor = RowColor;
+            LastModified.BackColor = RowColor;
+            Icon.BackColor = RowColor;
+            MapIconBtn.BackColor = RowColor;
+            FieldName.ForeColor = UiTheme.Palette.Text;
+            LastModified.ForeColor = UiTheme.Palette.Text;
+            Icon.BackgroundImage = UiTheme.TintIcon(OriginalIcon, RowColor);
+            MapIconBtn.BackgroundImage = UiTheme.TintIcon(OriginalMapIcon, RowColor);
         }
 
         public FieldPanel()

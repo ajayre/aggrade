@@ -136,11 +136,11 @@ namespace AgGrade.Controls
         {
             if (double.TryParse(ValueInput.Text, out double NewValue))
             {
-                ValueInput.BackColor = Color.White;
+                ValueInput.BackColor = UiTheme.Palette.Input;
             }
             else
             {
-                ValueInput.BackColor = Color.Pink;
+                ValueInput.BackColor = UiTheme.Palette.InvalidInput;
             }
         }
 

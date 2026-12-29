@@ -79,31 +79,11 @@ namespace AgGrade
                 this.Size = Screen.PrimaryScreen.Bounds.Size;
             }
 
-            double ScalingFactor = this.DeviceDpi / 96.0;
-
-            Bitmap scaledImage = new Bitmap(EditEquipmentBtn.Image!, new Size((int)(EditEquipmentBtn.Image!.Width * ScalingFactor), (int)(EditEquipmentBtn.Image!.Height * ScalingFactor)));
-            EditEquipmentBtn.Image = scaledImage;
-
-            scaledImage = new Bitmap(EditSettingsBtn.Image!, new Size((int)(EditSettingsBtn.Image!.Width * ScalingFactor), (int)(EditSettingsBtn.Image!.Height * ScalingFactor)));
-            EditSettingsBtn.Image = scaledImage;
-
-            scaledImage = new Bitmap(CalibrationBtn.Image!, new Size((int)(CalibrationBtn.Image!.Width * ScalingFactor), (int)(CalibrationBtn.Image!.Height * ScalingFactor)));
-            CalibrationBtn.Image = scaledImage;
-
-            scaledImage = new Bitmap(SurveyBtn.Image!, new Size((int)(SurveyBtn.Image!.Width * ScalingFactor), (int)(SurveyBtn.Image!.Height * ScalingFactor)));
-            SurveyBtn.Image = scaledImage;
-
-            scaledImage = new Bitmap(MapBtn.Image!, new Size((int)(MapBtn.Image!.Width * ScalingFactor), (int)(MapBtn.Image!.Height * ScalingFactor)));
-            MapBtn.Image = scaledImage;
-
-            scaledImage = new Bitmap(ZoomInBtn.Image!, new Size((int)(ZoomInBtn.Image!.Width * ScalingFactor), (int)(ZoomInBtn.Image!.Height * ScalingFactor)));
-            ZoomInBtn.Image = scaledImage;
-
-            scaledImage = new Bitmap(ZoomOutBtn.Image!, new Size((int)(ZoomOutBtn.Image!.Width * ScalingFactor), (int)(ZoomOutBtn.Image!.Height * ScalingFactor)));
-            ZoomOutBtn.Image = scaledImage;
-
             CurrentAppSettings = new AppSettings();
             CurrentAppSettings.Load();
+
+            BuildDocks();
+            ApplyTheme();
 
             CurrentEquipmentSettings = new EquipmentSettings();
             CurrentEquipmentSettings.Load();
@@ -143,9 +123,6 @@ namespace AgGrade
             FixTimer = new Timer();
             FixTimer.Interval = FIX_PERIOD_MS;
             FixTimer.Tick += FixTimer_Tick;
-
-            FrontPanIndicator.BackColor = FRONT_PAN_COLOR;
-            RearPanIndicator.BackColor = REAR_PAN_COLOR;
 
             EnableBladeLimits = true;
 
@@ -407,6 +384,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             EquipmentEditor equipmentEditor = new EquipmentEditor();
@@ -420,6 +399,7 @@ namespace AgGrade
             equipmentEditor.ShowSettings(CurrentEquipmentSettings);
 
             equipmentEditor.Show();
+            PageOpened(EditEquipmentBtn);
         }
 
         /// <summary>
@@ -429,6 +409,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             AppSettingsEditor settingsEditor = new AppSettingsEditor();
@@ -443,6 +425,7 @@ namespace AgGrade
             settingsEditor.ShowSettings(CurrentAppSettings);
 
             settingsEditor.Show();
+            PageOpened(EditSettingsBtn);
         }
 
         /// <summary>
@@ -476,6 +459,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             CalibrationPage calibrationPage = new CalibrationPage();
@@ -490,6 +475,7 @@ namespace AgGrade
             calibrationPage.OnEnableBladeLimits += CalibrationPage_OnEnableBladeLimits;
             calibrationPage.OnDisableBladeLimits += CalibrationPage_OnDisableBladeLimits;
             calibrationPage.Show();
+            PageOpened(CalibrationBtn);
         }
 
         /// <summary>
@@ -515,6 +501,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             FieldChooserPage fieldChooserPage = new FieldChooserPage();
@@ -526,6 +514,7 @@ namespace AgGrade
             fieldChooserPage.OnCreateNewField += () => { CreateField(); };
             fieldChooserPage.OnImportField += () => { ImportField(); };
             fieldChooserPage.Show();
+            PageOpened(OpenFieldBtn);
         }
 
         /// <summary>
@@ -535,6 +524,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             SurveyChooserPage surveyChooserPage = new SurveyChooserPage();
@@ -545,6 +536,7 @@ namespace AgGrade
             surveyChooserPage.OnCreateSurvey += () => { CreateSurvey(); };
             surveyChooserPage.OnDownloadBasemap += () => { DownloadBasemap(); };
             surveyChooserPage.Show();
+            PageOpened(SurveyBtn);
         }
 
         /// <summary>
@@ -554,6 +546,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             CreateSurveyPage createSurveyPage = new CreateSurveyPage();
@@ -562,6 +556,7 @@ namespace AgGrade
             createSurveyPage.Dock = DockStyle.Fill;
             createSurveyPage.OnSurveyCreated += (filename) => { LoadSurvey(filename); };
             createSurveyPage.Show();
+            PageOpened(SurveyBtn);
         }
 
         /// <summary>
@@ -571,6 +566,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             DownloadBasemapPage downloadBasemapPage = new DownloadBasemapPage();
@@ -579,6 +576,7 @@ namespace AgGrade
             downloadBasemapPage.Parent = ContentPanel;
             downloadBasemapPage.Dock = DockStyle.Fill;
             downloadBasemapPage.Show();
+            PageOpened(SurveyBtn);
         }
 
         /// <summary>
@@ -588,6 +586,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             CreateFieldPage createFieldPage = new CreateFieldPage();
@@ -597,6 +597,7 @@ namespace AgGrade
             createFieldPage.Dock = DockStyle.Fill;
             createFieldPage.OnCreateField += (fielddesign) => { CreateField(fielddesign); };
             createFieldPage.Show();
+            PageOpened(OpenFieldBtn);
         }
 
         /// <summary>
@@ -606,6 +607,8 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             ImportFieldPage importFieldPage = new ImportFieldPage();
@@ -613,6 +616,7 @@ namespace AgGrade
             importFieldPage.Dock = DockStyle.Fill;
             importFieldPage.FieldDataFolder = FieldDataFolder;
             importFieldPage.Show();
+            PageOpened(OpenFieldBtn);
         }
 
         /// <summary>
@@ -674,13 +678,13 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             Map map = new Map();
             map.Parent = ContentPanel;
             map.Dock = DockStyle.Fill;
-            map.FrontPanColor = FRONT_PAN_COLOR;
-            map.RearPanColor = REAR_PAN_COLOR;
             map.SetEquipmentSettings(CurrentEquipmentSettings);
             map.SetApplicationSettings(CurrentAppSettings);
             map.SetEquipmentStatus(CurrentEquipmentStatus);
@@ -706,13 +710,16 @@ namespace AgGrade
             map.SetRearScraper(CurrentEquipmentStatus.RearPan.Fix);
 
             // connect events
-            map.OnResetPanLoad += Map_OnResetPanLoad;
             map.OnStartSurveying += Map_OnStartSurveying;
             map.OnStopSurveying += Map_OnStopSurveying;
             map.OnSurveyBoundaryChanged += Map_OnSurveyBoundaryChanged;
             map.OnAddBenchmark += Map_OnAddBenchmark;
 
             map.Show();
+            PageOpened(MapBtn);
+
+            // when loading, the map is drawn after the field or survey has been loaded
+            if (!Pause.IsNested) map.DrawNow();
         }
 
         /// <summary>
@@ -770,7 +777,7 @@ namespace AgGrade
         /// Called when user wishes to reset the load of a pan
         /// </summary>
         /// <param name="Front">true for front pan, false for rear pan</param>
-        private void Map_OnResetPanLoad(bool Front)
+        private void ResetPanLoad(bool Front)
         {
             if (Front)
             {
@@ -829,6 +836,8 @@ namespace AgGrade
             string FileName
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             UnloadField();
             ShowMap();
 
@@ -839,6 +848,8 @@ namespace AgGrade
 
             // if showing map then update to show survey
             GetMap()?.ShowSurvey(CurrentSurvey);
+            GetMap()?.DrawNow();
+            UpdateReadouts();
 
             FixTimer.Enabled = true;
         }
@@ -989,6 +1000,8 @@ namespace AgGrade
             string? DbFile
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             UnloadSurvey();
             ShowMap();
 
@@ -1000,6 +1013,8 @@ namespace AgGrade
 
             // if showing map then update to show field
             GetMap()?.ShowField(CurrentField);
+            GetMap()?.DrawNow();
+            UpdateReadouts();
 
             FixTimer.Enabled = true;
         }
@@ -1011,12 +1026,15 @@ namespace AgGrade
             (
             )
         {
+            using RedrawPause Pause = new RedrawPause(ContentPanel);
+
             ClosePage();
 
             StatusPage statusPage = new StatusPage();
             statusPage.Parent = ContentPanel;
             statusPage.Dock = DockStyle.Fill;
             statusPage.Show();
+            PageOpened(StatusBtn);
 
             statusPage.ShowFieldStatus(CurrentField);
             statusPage.ShowStatus(CurrentEquipmentStatus, CurrentAppSettings);
@@ -1032,6 +1050,8 @@ namespace AgGrade
             )
         {
             AppSettings AppSettings = Editor!.GetSettings();
+            // the theme is not on the settings page so carry it over
+            AppSettings.Theme = CurrentAppSettings.Theme;
             AppSettings.Save();
             CurrentAppSettings = AppSettings;
 
@@ -1116,11 +1136,13 @@ namespace AgGrade
                 else if (Ctrl is Map)
                 {
                     // remove event handlers
-                    (Ctrl as Map)!.OnResetPanLoad -= Map_OnResetPanLoad;
                     (Ctrl as Map)!.OnStartSurveying -= Map_OnStartSurveying;
                     (Ctrl as Map)!.OnStopSurveying -= Map_OnStopSurveying;
                     (Ctrl as Map)!.OnSurveyBoundaryChanged -= Map_OnSurveyBoundaryChanged;
                     (Ctrl as Map)!.OnAddBenchmark -= Map_OnAddBenchmark;
+
+                    // otherwise the map keeps being drawn in the background
+                    (Ctrl as Map)!.Closing();
                 }
                 else if (Ctrl is CalibrationPage)
                 {
@@ -1647,21 +1669,17 @@ namespace AgGrade
 
             ShowMap();
 
-            FrontBladeControlBtn.Visible = false;
-            RearBladeControlBtn.Visible = false;
+            FrontBladeCard.Visible = false;
+            RearBladeCard.Visible = false;
 
-            FrontPanIndicator.Visible = false;
-            RearPanIndicator.Visible = false;
-
-            MapBtn.Visible = false;
-            SurveyBtn.Visible = false;
-            OpenFieldBtn.Visible = false;
-
-            StatusBtn.Visible = false;
-            CalibrationBtn.Visible = false;
-
-            EditSettingsBtn.Visible = false;
-            EditEquipmentBtn.Visible = false;
+            // the button to change the theme is still needed
+            NavigationDock.ShowButton(MapBtn, false);
+            NavigationDock.ShowButton(SurveyBtn, false);
+            NavigationDock.ShowButton(OpenFieldBtn, false);
+            NavigationDock.ShowButton(StatusBtn, false);
+            NavigationDock.ShowButton(CalibrationBtn, false);
+            NavigationDock.ShowButton(EditSettingsBtn, false);
+            NavigationDock.ShowButton(EditEquipmentBtn, false);
 
             StatusBar.HideLeds();
         }
@@ -1677,11 +1695,11 @@ namespace AgGrade
         {
             if (Mode == PanStatus.BladeMode.Manual)
             {
-                RearBladeControlBtn.Indicator = IndicatorButton.IndicatorColor.Red;
+                RearBladeCard.IsAuto = false;
             }
             else
             {
-                RearBladeControlBtn.Indicator = IndicatorButton.IndicatorColor.Green;
+                RearBladeCard.IsAuto = true;
             }
 
             if (Mode == PanStatus.BladeMode.AutoCutting)
@@ -1733,40 +1751,11 @@ namespace AgGrade
                 return;
             }
 
-            if (CurrentEquipmentSettings.FrontPan.Equipped)
-            {
-                FrontPanIndicator.Visible = true;
-
-                FrontBladeControlBtn.Visible = true;
-            }
-            else
-            {
-                FrontPanIndicator.Visible = false;
-
-                FrontBladeControlBtn.Visible = false;
-            }
+            FrontBladeCard.Visible = CurrentEquipmentSettings.FrontPan.Equipped;
 
             if (State.HasValue)
             {
-                switch (State)
-                {
-                    default:
-                    case PanIndicatorStates.None:
-                        FrontPanIndicator.BackgroundImage = null;
-                        break;
-
-                    case PanIndicatorStates.Cutting:
-                        FrontPanIndicator.BackgroundImage = Properties.Resources.cut_48px;
-                        break;
-
-                    case PanIndicatorStates.Filling:
-                        FrontPanIndicator.BackgroundImage = Properties.Resources.fill_48px;
-                        break;
-
-                    case PanIndicatorStates.Transport:
-                        FrontPanIndicator.BackgroundImage = Properties.Resources.transport_48px;
-                        break;
-                }
+                ShowPanState(FrontBladeCard, State.Value);
             }
         }
 
@@ -1785,38 +1774,11 @@ namespace AgGrade
                 return;
             }
 
-            if (CurrentEquipmentSettings.RearPan.Equipped)
-            {
-                RearPanIndicator.Visible = true;
-                RearBladeControlBtn.Visible = true;
-            }
-            else
-            {
-                RearPanIndicator.Visible = false;
-                RearBladeControlBtn.Visible = false;
-            }
+            RearBladeCard.Visible = CurrentEquipmentSettings.RearPan.Equipped;
 
             if (State.HasValue)
             {
-                switch (State)
-                {
-                    default:
-                    case PanIndicatorStates.None:
-                        RearPanIndicator.BackgroundImage = null;
-                        break;
-
-                    case PanIndicatorStates.Cutting:
-                        RearPanIndicator.BackgroundImage = Properties.Resources.cut_48px;
-                        break;
-
-                    case PanIndicatorStates.Filling:
-                        RearPanIndicator.BackgroundImage = Properties.Resources.fill_48px;
-                        break;
-
-                    case PanIndicatorStates.Transport:
-                        RearPanIndicator.BackgroundImage = Properties.Resources.transport_48px;
-                        break;
-                }
+                ShowPanState(RearBladeCard, State.Value);
             }
         }
 
@@ -1881,11 +1843,11 @@ namespace AgGrade
         {
             if (Mode == PanStatus.BladeMode.Manual)
             {
-                FrontBladeControlBtn.Indicator = IndicatorButton.IndicatorColor.Red;
+                FrontBladeCard.IsAuto = false;
             }
             else
             {
-                FrontBladeControlBtn.Indicator = IndicatorButton.IndicatorColor.Green;
+                FrontBladeCard.IsAuto = true;
             }
 
             if (Mode == PanStatus.BladeMode.AutoCutting)
@@ -2506,9 +2468,9 @@ namespace AgGrade
         /// Called when user taps on the front blade control button
         /// Toggles auto on/off
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void FrontBladeControlBtn_OnButtonClicked(object sender, EventArgs e)
+        private void FrontBladeCard_OnModeTapped
+            (
+            )
         {
             // if manual then enter transport state
             if (CurrentEquipmentStatus.FrontPan.Mode == PanStatus.BladeMode.Manual)
@@ -2532,9 +2494,9 @@ namespace AgGrade
         /// Called when user taps on the rear blade control button
         /// Toggles auto on/off
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void RearBladeControlBtn_OnButtonClicked(object sender, EventArgs e)
+        private void RearBladeCard_OnModeTapped
+            (
+            )
         {
             // if manual then enter transport state
             if (CurrentEquipmentStatus.RearPan.Mode == PanStatus.BladeMode.Manual)

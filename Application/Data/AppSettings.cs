@@ -20,6 +20,15 @@ namespace AgGrade.Data
             Yellow
         }
 
+        /// <summary>
+        /// Colors used for the user interface
+        /// </summary>
+        public enum UiThemes
+        {
+            Dark  = 0,
+            Light = 1
+        }
+
         [XmlIgnore]
         public IPAddress ControllerAddress;
         public int ControllerPort;
@@ -33,6 +42,8 @@ namespace AgGrade.Data
         public double PondingCurveNumber;
         /// <summary>Event rainfall depth in mm for ponding.</summary>
         public double PondingRainfallMm;
+        /// <summary>Colors used for the user interface. Light is easier to read in direct sunlight.</summary>
+        public UiThemes Theme;
 
         // Property for XML serialization of IPAddress
         [XmlElement("ControllerAddress")]
@@ -83,6 +94,7 @@ namespace AgGrade.Data
             TractorColor = TractorColors.Green;
             PondingCurveNumber = 85;
             PondingRainfallMm = 50;
+            Theme = UiThemes.Dark;
         }
 
         /// <summary>
@@ -159,6 +171,7 @@ namespace AgGrade.Data
                         TractorColor = loadedSettings.TractorColor;
                         PondingCurveNumber = loadedSettings.PondingCurveNumber;
                         PondingRainfallMm = loadedSettings.PondingRainfallMm;
+                        Theme = loadedSettings.Theme;
                     }
                 }
             }

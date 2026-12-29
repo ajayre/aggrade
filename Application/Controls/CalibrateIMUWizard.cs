@@ -102,7 +102,7 @@ namespace AgGrade.Controls
         {
             ValidateStatusAndSettings();
 
-            IMUData.ForeColor = PanColor;
+            IMUData.ForeColor = UiTheme.MapText(PanColor);
         }
 
         /// <summary>

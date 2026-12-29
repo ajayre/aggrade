@@ -31,7 +31,7 @@ namespace AgGrade.Controls
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(EquipmentEditor));
             sectionTitle1 = new SectionTitle();
             ApplyBtn = new Button();
-            Pages = new TabControl();
+            Pages = new ThemedTabControl();
             TractorPage = new TabPage();
             label16 = new Label();
             label15 = new Label();
@@ -64,19 +64,19 @@ namespace AgGrade.Controls
             FrontPanCapacityUnitsLabel = new Label();
             FrontPanCapacity = new NumericInput();
             FrontPanCapacityLabel = new Label();
-            groupBox3 = new GroupBox();
+            groupBox3 = new ThemedGroupBox();
             FrontBladeDeadband = new NumericInput();
             FrontBladeIntegralMulLabel = new Label();
             FrontBladeIntegralMultiplier = new NumericInput();
             FrontBladeDeadbandLabel = new Label();
-            groupBox2 = new GroupBox();
+            groupBox2 = new ThemedGroupBox();
             FrontBladePWMGainDown = new NumericInput();
             FrontBladePWMGainDownLabel = new Label();
             FrontBladePWMMinDownLabel = new Label();
             FrontBladePWMMinDown = new NumericInput();
             FrontBladePWMMaxDownLabel = new Label();
             FrontBladePWMMaxDown = new NumericInput();
-            groupBox1 = new GroupBox();
+            groupBox1 = new ThemedGroupBox();
             FrontBladePWMGainUp = new NumericInput();
             FrontBladePWMGainUpLabel = new Label();
             FrontBladePWMMinUpLabel = new Label();
@@ -104,7 +104,7 @@ namespace AgGrade.Controls
             RearPanBanner = new Panel();
             RearPanEndofFilling = new ComboBox();
             RearPanEndofFillingLabel = new Label();
-            label9 = new Label();
+            RearPanBladeDistanceToFrontBladeUnitsLabel = new Label();
             RearPanBladeDistanceToFrontBlade = new NumericInput();
             RearPanBladeDistanceToFrontBladeLabel = new Label();
             RearPanAutoCutWhenFrontStopsLabel = new Label();
@@ -119,19 +119,19 @@ namespace AgGrade.Controls
             RearPanCapacityUnitsLabel = new Label();
             RearPanCapacity = new NumericInput();
             RearPanCapacityLabel = new Label();
-            groupBox6 = new GroupBox();
+            groupBox6 = new ThemedGroupBox();
             RearBladeDeadband = new NumericInput();
             RearBladeIntegralMulLabel = new Label();
             RearBladeIntegralMultiplier = new NumericInput();
             RearBladeDeadbandLabel = new Label();
-            groupBox5 = new GroupBox();
+            groupBox5 = new ThemedGroupBox();
             RearBladePWMGainDown = new NumericInput();
             RearBladePWMGainDownLabel = new Label();
             RearBladePWMMinDownLabel = new Label();
             RearBladePWMMinDown = new NumericInput();
             RearBladePWMMaxDownLabel = new Label();
             RearBladePWMMaxDown = new NumericInput();
-            groupBox4 = new GroupBox();
+            groupBox4 = new ThemedGroupBox();
             RearBladePWMGainUp = new NumericInput();
             RearBladePWMGainUpLabel = new Label();
             RearBladePWMMinUpLabel = new Label();
@@ -458,7 +458,7 @@ namespace AgGrade.Controls
             FrontPanEndofFilling.Font = new Font("Segoe UI", 14F);
             FrontPanEndofFilling.FormattingEnabled = true;
             FrontPanEndofFilling.Items.AddRange(new object[] { "Float on surface", "Raise to max height" });
-            FrontPanEndofFilling.Location = new Point(239, 143);
+            FrontPanEndofFilling.Location = new Point(239, 151);
             FrontPanEndofFilling.Name = "FrontPanEndofFilling";
             FrontPanEndofFilling.Size = new Size(366, 33);
             FrontPanEndofFilling.TabIndex = 103;
@@ -467,7 +467,7 @@ namespace AgGrade.Controls
             // 
             FrontPanEndofFillingLabel.AutoSize = true;
             FrontPanEndofFillingLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanEndofFillingLabel.Location = new Point(107, 146);
+            FrontPanEndofFillingLabel.Location = new Point(105, 155);
             FrontPanEndofFillingLabel.Name = "FrontPanEndofFillingLabel";
             FrontPanEndofFillingLabel.Size = new Size(126, 25);
             FrontPanEndofFillingLabel.TabIndex = 102;
@@ -477,7 +477,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMinHeightLabel.AutoSize = true;
             FrontPanMinHeightLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMinHeightLabel.Location = new Point(117, 239);
+            FrontPanMinHeightLabel.Location = new Point(121, 245);
             FrontPanMinHeightLabel.Name = "FrontPanMinHeightLabel";
             FrontPanMinHeightLabel.Size = new Size(110, 25);
             FrontPanMinHeightLabel.TabIndex = 105;
@@ -487,7 +487,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMaxHeightLabel.AutoSize = true;
             FrontPanMaxHeightLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMaxHeightLabel.Location = new Point(655, 239);
+            FrontPanMaxHeightLabel.Location = new Point(656, 245);
             FrontPanMaxHeightLabel.Name = "FrontPanMaxHeightLabel";
             FrontPanMaxHeightLabel.Size = new Size(113, 25);
             FrontPanMaxHeightLabel.TabIndex = 101;
@@ -497,7 +497,7 @@ namespace AgGrade.Controls
             // 
             FrontPanStopCuttingWhenFullLabel.AutoSize = true;
             FrontPanStopCuttingWhenFullLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanStopCuttingWhenFullLabel.Location = new Point(18, 283);
+            FrontPanStopCuttingWhenFullLabel.Location = new Point(21, 290);
             FrontPanStopCuttingWhenFullLabel.Name = "FrontPanStopCuttingWhenFullLabel";
             FrontPanStopCuttingWhenFullLabel.Size = new Size(210, 25);
             FrontPanStopCuttingWhenFullLabel.TabIndex = 100;
@@ -509,7 +509,7 @@ namespace AgGrade.Controls
             FrontPanStopCuttingWhenFull.Font = new Font("Segoe UI", 14F);
             FrontPanStopCuttingWhenFull.FormattingEnabled = true;
             FrontPanStopCuttingWhenFull.Items.AddRange(new object[] { "No", "Yes" });
-            FrontPanStopCuttingWhenFull.Location = new Point(239, 280);
+            FrontPanStopCuttingWhenFull.Location = new Point(239, 286);
             FrontPanStopCuttingWhenFull.Name = "FrontPanStopCuttingWhenFull";
             FrontPanStopCuttingWhenFull.Size = new Size(74, 33);
             FrontPanStopCuttingWhenFull.TabIndex = 99;
@@ -518,7 +518,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMaxFillDepthUnitsLabel.AutoSize = true;
             FrontPanMaxFillDepthUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMaxFillDepthUnitsLabel.Location = new Point(986, 190);
+            FrontPanMaxFillDepthUnitsLabel.Location = new Point(986, 200);
             FrontPanMaxFillDepthUnitsLabel.Name = "FrontPanMaxFillDepthUnitsLabel";
             FrontPanMaxFillDepthUnitsLabel.Size = new Size(44, 25);
             FrontPanMaxFillDepthUnitsLabel.TabIndex = 98;
@@ -526,9 +526,9 @@ namespace AgGrade.Controls
             // 
             // FrontPanMaxFillDepth
             // 
-            FrontPanMaxFillDepth.Location = new Point(773, 182);
+            FrontPanMaxFillDepth.Location = new Point(774, 192);
             FrontPanMaxFillDepth.Name = "FrontPanMaxFillDepth";
-            FrontPanMaxFillDepth.Size = new Size(207, 43);
+            FrontPanMaxFillDepth.Size = new Size(206, 43);
             FrontPanMaxFillDepth.TabIndex = 97;
             FrontPanMaxFillDepth.Unsigned = true;
             FrontPanMaxFillDepth.Value = 0;
@@ -537,7 +537,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMaxFillDepthLabel.AutoSize = true;
             FrontPanMaxFillDepthLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMaxFillDepthLabel.Location = new Point(632, 190);
+            FrontPanMaxFillDepthLabel.Location = new Point(632, 200);
             FrontPanMaxFillDepthLabel.Name = "FrontPanMaxFillDepthLabel";
             FrontPanMaxFillDepthLabel.Size = new Size(137, 25);
             FrontPanMaxFillDepthLabel.TabIndex = 96;
@@ -547,7 +547,7 @@ namespace AgGrade.Controls
             // 
             FrontPanCapacityUnitsLabel.AutoSize = true;
             FrontPanCapacityUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanCapacityUnitsLabel.Location = new Point(986, 287);
+            FrontPanCapacityUnitsLabel.Location = new Point(986, 290);
             FrontPanCapacityUnitsLabel.Name = "FrontPanCapacityUnitsLabel";
             FrontPanCapacityUnitsLabel.Size = new Size(35, 25);
             FrontPanCapacityUnitsLabel.TabIndex = 95;
@@ -555,9 +555,9 @@ namespace AgGrade.Controls
             // 
             // FrontPanCapacity
             // 
-            FrontPanCapacity.Location = new Point(772, 279);
+            FrontPanCapacity.Location = new Point(774, 282);
             FrontPanCapacity.Name = "FrontPanCapacity";
-            FrontPanCapacity.Size = new Size(208, 43);
+            FrontPanCapacity.Size = new Size(206, 43);
             FrontPanCapacity.TabIndex = 94;
             FrontPanCapacity.Unsigned = true;
             FrontPanCapacity.Value = 0;
@@ -566,7 +566,7 @@ namespace AgGrade.Controls
             // 
             FrontPanCapacityLabel.AutoSize = true;
             FrontPanCapacityLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanCapacityLabel.Location = new Point(681, 287);
+            FrontPanCapacityLabel.Location = new Point(681, 290);
             FrontPanCapacityLabel.Name = "FrontPanCapacityLabel";
             FrontPanCapacityLabel.Size = new Size(88, 25);
             FrontPanCapacityLabel.TabIndex = 93;
@@ -579,18 +579,18 @@ namespace AgGrade.Controls
             groupBox3.Controls.Add(FrontBladeIntegralMulLabel);
             groupBox3.Controls.Add(FrontBladeIntegralMultiplier);
             groupBox3.Controls.Add(FrontBladeDeadbandLabel);
-            groupBox3.Location = new Point(3, 489);
+            groupBox3.Location = new Point(6, 510);
             groupBox3.Name = "groupBox3";
-            groupBox3.Size = new Size(1039, 79);
+            groupBox3.Size = new Size(1039, 66);
             groupBox3.TabIndex = 92;
             groupBox3.TabStop = false;
             groupBox3.Text = "PWM";
             // 
             // FrontBladeDeadband
             // 
-            FrontBladeDeadband.Location = new Point(769, 30);
+            FrontBladeDeadband.Location = new Point(768, 22);
             FrontBladeDeadband.Name = "FrontBladeDeadband";
-            FrontBladeDeadband.Size = new Size(205, 43);
+            FrontBladeDeadband.Size = new Size(206, 43);
             FrontBladeDeadband.TabIndex = 89;
             FrontBladeDeadband.Unsigned = true;
             FrontBladeDeadband.Value = 0;
@@ -599,7 +599,7 @@ namespace AgGrade.Controls
             // 
             FrontBladeIntegralMulLabel.AutoSize = true;
             FrontBladeIntegralMulLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladeIntegralMulLabel.Location = new Point(57, 38);
+            FrontBladeIntegralMulLabel.Location = new Point(57, 30);
             FrontBladeIntegralMulLabel.Name = "FrontBladeIntegralMulLabel";
             FrontBladeIntegralMulLabel.Size = new Size(168, 25);
             FrontBladeIntegralMulLabel.TabIndex = 86;
@@ -607,9 +607,9 @@ namespace AgGrade.Controls
             // 
             // FrontBladeIntegralMultiplier
             // 
-            FrontBladeIntegralMultiplier.Location = new Point(231, 31);
+            FrontBladeIntegralMultiplier.Location = new Point(230, 22);
             FrontBladeIntegralMultiplier.Name = "FrontBladeIntegralMultiplier";
-            FrontBladeIntegralMultiplier.Size = new Size(208, 43);
+            FrontBladeIntegralMultiplier.Size = new Size(206, 43);
             FrontBladeIntegralMultiplier.TabIndex = 87;
             FrontBladeIntegralMultiplier.Unsigned = true;
             FrontBladeIntegralMultiplier.Value = 0;
@@ -618,7 +618,7 @@ namespace AgGrade.Controls
             // 
             FrontBladeDeadbandLabel.AutoSize = true;
             FrontBladeDeadbandLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladeDeadbandLabel.Location = new Point(660, 37);
+            FrontBladeDeadbandLabel.Location = new Point(660, 30);
             FrontBladeDeadbandLabel.Name = "FrontBladeDeadbandLabel";
             FrontBladeDeadbandLabel.Size = new Size(103, 25);
             FrontBladeDeadbandLabel.TabIndex = 88;
@@ -633,18 +633,18 @@ namespace AgGrade.Controls
             groupBox2.Controls.Add(FrontBladePWMMinDown);
             groupBox2.Controls.Add(FrontBladePWMMaxDownLabel);
             groupBox2.Controls.Add(FrontBladePWMMaxDown);
-            groupBox2.Location = new Point(6, 404);
+            groupBox2.Location = new Point(6, 442);
             groupBox2.Name = "groupBox2";
-            groupBox2.Size = new Size(1036, 79);
+            groupBox2.Size = new Size(1039, 66);
             groupBox2.TabIndex = 91;
             groupBox2.TabStop = false;
             groupBox2.Text = "PWM Blade Down";
             // 
             // FrontBladePWMGainDown
             // 
-            FrontBladePWMGainDown.Location = new Point(231, 31);
+            FrontBladePWMGainDown.Location = new Point(230, 22);
             FrontBladePWMGainDown.Name = "FrontBladePWMGainDown";
-            FrontBladePWMGainDown.Size = new Size(205, 43);
+            FrontBladePWMGainDown.Size = new Size(206, 43);
             FrontBladePWMGainDown.TabIndex = 74;
             FrontBladePWMGainDown.Unsigned = true;
             FrontBladePWMGainDown.Value = 0;
@@ -653,7 +653,7 @@ namespace AgGrade.Controls
             // 
             FrontBladePWMGainDownLabel.AutoSize = true;
             FrontBladePWMGainDownLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladePWMGainDownLabel.Location = new Point(170, 38);
+            FrontBladePWMGainDownLabel.Location = new Point(170, 30);
             FrontBladePWMGainDownLabel.Name = "FrontBladePWMGainDownLabel";
             FrontBladePWMGainDownLabel.Size = new Size(55, 25);
             FrontBladePWMGainDownLabel.TabIndex = 73;
@@ -663,7 +663,7 @@ namespace AgGrade.Controls
             // 
             FrontBladePWMMinDownLabel.AutoSize = true;
             FrontBladePWMMinDownLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladePWMMinDownLabel.Location = new Point(442, 38);
+            FrontBladePWMMinDownLabel.Location = new Point(442, 30);
             FrontBladePWMMinDownLabel.Name = "FrontBladePWMMinDownLabel";
             FrontBladePWMMinDownLabel.Size = new Size(49, 25);
             FrontBladePWMMinDownLabel.TabIndex = 75;
@@ -671,9 +671,9 @@ namespace AgGrade.Controls
             // 
             // FrontBladePWMMinDown
             // 
-            FrontBladePWMMinDown.Location = new Point(497, 31);
+            FrontBladePWMMinDown.Location = new Point(497, 22);
             FrontBladePWMMinDown.Name = "FrontBladePWMMinDown";
-            FrontBladePWMMinDown.Size = new Size(205, 43);
+            FrontBladePWMMinDown.Size = new Size(206, 43);
             FrontBladePWMMinDown.TabIndex = 76;
             FrontBladePWMMinDown.Unsigned = true;
             FrontBladePWMMinDown.Value = 0;
@@ -682,7 +682,7 @@ namespace AgGrade.Controls
             // 
             FrontBladePWMMaxDownLabel.AutoSize = true;
             FrontBladePWMMaxDownLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladePWMMaxDownLabel.Location = new Point(708, 38);
+            FrontBladePWMMaxDownLabel.Location = new Point(711, 30);
             FrontBladePWMMaxDownLabel.Name = "FrontBladePWMMaxDownLabel";
             FrontBladePWMMaxDownLabel.Size = new Size(52, 25);
             FrontBladePWMMaxDownLabel.TabIndex = 77;
@@ -690,9 +690,9 @@ namespace AgGrade.Controls
             // 
             // FrontBladePWMMaxDown
             // 
-            FrontBladePWMMaxDown.Location = new Point(766, 30);
+            FrontBladePWMMaxDown.Location = new Point(768, 22);
             FrontBladePWMMaxDown.Name = "FrontBladePWMMaxDown";
-            FrontBladePWMMaxDown.Size = new Size(205, 43);
+            FrontBladePWMMaxDown.Size = new Size(206, 43);
             FrontBladePWMMaxDown.TabIndex = 78;
             FrontBladePWMMaxDown.Unsigned = true;
             FrontBladePWMMaxDown.Value = 0;
@@ -706,18 +706,18 @@ namespace AgGrade.Controls
             groupBox1.Controls.Add(FrontBladePWMMinUp);
             groupBox1.Controls.Add(FrontBladePWMMaxUpLabel);
             groupBox1.Controls.Add(FrontBladePWMMaxUp);
-            groupBox1.Location = new Point(6, 319);
+            groupBox1.Location = new Point(6, 374);
             groupBox1.Name = "groupBox1";
-            groupBox1.Size = new Size(1036, 79);
+            groupBox1.Size = new Size(1039, 66);
             groupBox1.TabIndex = 90;
             groupBox1.TabStop = false;
             groupBox1.Text = "PWM Blade Up";
             // 
             // FrontBladePWMGainUp
             // 
-            FrontBladePWMGainUp.Location = new Point(231, 31);
+            FrontBladePWMGainUp.Location = new Point(230, 22);
             FrontBladePWMGainUp.Name = "FrontBladePWMGainUp";
-            FrontBladePWMGainUp.Size = new Size(205, 43);
+            FrontBladePWMGainUp.Size = new Size(206, 43);
             FrontBladePWMGainUp.TabIndex = 74;
             FrontBladePWMGainUp.Unsigned = true;
             FrontBladePWMGainUp.Value = 0;
@@ -726,7 +726,7 @@ namespace AgGrade.Controls
             // 
             FrontBladePWMGainUpLabel.AutoSize = true;
             FrontBladePWMGainUpLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladePWMGainUpLabel.Location = new Point(170, 38);
+            FrontBladePWMGainUpLabel.Location = new Point(170, 30);
             FrontBladePWMGainUpLabel.Name = "FrontBladePWMGainUpLabel";
             FrontBladePWMGainUpLabel.Size = new Size(55, 25);
             FrontBladePWMGainUpLabel.TabIndex = 73;
@@ -736,7 +736,7 @@ namespace AgGrade.Controls
             // 
             FrontBladePWMMinUpLabel.AutoSize = true;
             FrontBladePWMMinUpLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladePWMMinUpLabel.Location = new Point(442, 37);
+            FrontBladePWMMinUpLabel.Location = new Point(442, 30);
             FrontBladePWMMinUpLabel.Name = "FrontBladePWMMinUpLabel";
             FrontBladePWMMinUpLabel.Size = new Size(49, 25);
             FrontBladePWMMinUpLabel.TabIndex = 75;
@@ -744,9 +744,9 @@ namespace AgGrade.Controls
             // 
             // FrontBladePWMMinUp
             // 
-            FrontBladePWMMinUp.Location = new Point(497, 30);
+            FrontBladePWMMinUp.Location = new Point(497, 22);
             FrontBladePWMMinUp.Name = "FrontBladePWMMinUp";
-            FrontBladePWMMinUp.Size = new Size(205, 43);
+            FrontBladePWMMinUp.Size = new Size(206, 43);
             FrontBladePWMMinUp.TabIndex = 76;
             FrontBladePWMMinUp.Unsigned = true;
             FrontBladePWMMinUp.Value = 0;
@@ -755,7 +755,7 @@ namespace AgGrade.Controls
             // 
             FrontBladePWMMaxUpLabel.AutoSize = true;
             FrontBladePWMMaxUpLabel.Font = new Font("Segoe UI", 14F);
-            FrontBladePWMMaxUpLabel.Location = new Point(708, 37);
+            FrontBladePWMMaxUpLabel.Location = new Point(711, 30);
             FrontBladePWMMaxUpLabel.Name = "FrontBladePWMMaxUpLabel";
             FrontBladePWMMaxUpLabel.Size = new Size(52, 25);
             FrontBladePWMMaxUpLabel.TabIndex = 77;
@@ -763,9 +763,9 @@ namespace AgGrade.Controls
             // 
             // FrontBladePWMMaxUp
             // 
-            FrontBladePWMMaxUp.Location = new Point(766, 30);
+            FrontBladePWMMaxUp.Location = new Point(768, 22);
             FrontBladePWMMaxUp.Name = "FrontBladePWMMaxUp";
-            FrontBladePWMMaxUp.Size = new Size(205, 43);
+            FrontBladePWMMaxUp.Size = new Size(206, 43);
             FrontBladePWMMaxUp.TabIndex = 78;
             FrontBladePWMMaxUp.Unsigned = true;
             FrontBladePWMMaxUp.Value = 0;
@@ -774,7 +774,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMaxCutDepthUnitsLabel.AutoSize = true;
             FrontPanMaxCutDepthUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMaxCutDepthUnitsLabel.Location = new Point(448, 190);
+            FrontPanMaxCutDepthUnitsLabel.Location = new Point(448, 200);
             FrontPanMaxCutDepthUnitsLabel.Name = "FrontPanMaxCutDepthUnitsLabel";
             FrontPanMaxCutDepthUnitsLabel.Size = new Size(44, 25);
             FrontPanMaxCutDepthUnitsLabel.TabIndex = 71;
@@ -782,7 +782,7 @@ namespace AgGrade.Controls
             // 
             // FrontPanMaxCutDepth
             // 
-            FrontPanMaxCutDepth.Location = new Point(236, 182);
+            FrontPanMaxCutDepth.Location = new Point(236, 192);
             FrontPanMaxCutDepth.Name = "FrontPanMaxCutDepth";
             FrontPanMaxCutDepth.Size = new Size(206, 43);
             FrontPanMaxCutDepth.TabIndex = 70;
@@ -793,7 +793,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMaxCutDepthLabel.AutoSize = true;
             FrontPanMaxCutDepthLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMaxCutDepthLabel.Location = new Point(89, 190);
+            FrontPanMaxCutDepthLabel.Location = new Point(89, 200);
             FrontPanMaxCutDepthLabel.Name = "FrontPanMaxCutDepthLabel";
             FrontPanMaxCutDepthLabel.Size = new Size(142, 25);
             FrontPanMaxCutDepthLabel.TabIndex = 69;
@@ -803,7 +803,7 @@ namespace AgGrade.Controls
             // 
             FrontPanEquippedLabel.AutoSize = true;
             FrontPanEquippedLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanEquippedLabel.Location = new Point(137, 20);
+            FrontPanEquippedLabel.Location = new Point(135, 20);
             FrontPanEquippedLabel.Name = "FrontPanEquippedLabel";
             FrontPanEquippedLabel.Size = new Size(96, 25);
             FrontPanEquippedLabel.TabIndex = 68;
@@ -824,7 +824,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMinHeightUnitsLabel.AutoSize = true;
             FrontPanMinHeightUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMinHeightUnitsLabel.Location = new Point(448, 239);
+            FrontPanMinHeightUnitsLabel.Location = new Point(448, 245);
             FrontPanMinHeightUnitsLabel.Name = "FrontPanMinHeightUnitsLabel";
             FrontPanMinHeightUnitsLabel.Size = new Size(44, 25);
             FrontPanMinHeightUnitsLabel.TabIndex = 74;
@@ -832,7 +832,7 @@ namespace AgGrade.Controls
             // 
             // FrontPanMinHeight
             // 
-            FrontPanMinHeight.Location = new Point(236, 231);
+            FrontPanMinHeight.Location = new Point(236, 237);
             FrontPanMinHeight.Name = "FrontPanMinHeight";
             FrontPanMinHeight.Size = new Size(206, 43);
             FrontPanMinHeight.TabIndex = 73;
@@ -843,7 +843,7 @@ namespace AgGrade.Controls
             // 
             FrontPanMaxHeightUnitsLabel.AutoSize = true;
             FrontPanMaxHeightUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanMaxHeightUnitsLabel.Location = new Point(986, 239);
+            FrontPanMaxHeightUnitsLabel.Location = new Point(986, 245);
             FrontPanMaxHeightUnitsLabel.Name = "FrontPanMaxHeightUnitsLabel";
             FrontPanMaxHeightUnitsLabel.Size = new Size(44, 25);
             FrontPanMaxHeightUnitsLabel.TabIndex = 66;
@@ -851,9 +851,9 @@ namespace AgGrade.Controls
             // 
             // FrontPanMaxHeight
             // 
-            FrontPanMaxHeight.Location = new Point(772, 231);
+            FrontPanMaxHeight.Location = new Point(774, 237);
             FrontPanMaxHeight.Name = "FrontPanMaxHeight";
-            FrontPanMaxHeight.Size = new Size(208, 43);
+            FrontPanMaxHeight.Size = new Size(206, 43);
             FrontPanMaxHeight.TabIndex = 65;
             FrontPanMaxHeight.Unsigned = true;
             FrontPanMaxHeight.Value = 0;
@@ -864,7 +864,7 @@ namespace AgGrade.Controls
             FrontPanEndofCutting.Font = new Font("Segoe UI", 14F);
             FrontPanEndofCutting.FormattingEnabled = true;
             FrontPanEndofCutting.Items.AddRange(new object[] { "Float on surface", "Raise to max height" });
-            FrontPanEndofCutting.Location = new Point(239, 104);
+            FrontPanEndofCutting.Location = new Point(239, 106);
             FrontPanEndofCutting.Name = "FrontPanEndofCutting";
             FrontPanEndofCutting.Size = new Size(366, 33);
             FrontPanEndofCutting.TabIndex = 64;
@@ -873,7 +873,7 @@ namespace AgGrade.Controls
             // 
             FrontPanEndofCuttingLabel.AutoSize = true;
             FrontPanEndofCuttingLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanEndofCuttingLabel.Location = new Point(96, 108);
+            FrontPanEndofCuttingLabel.Location = new Point(94, 110);
             FrontPanEndofCuttingLabel.Name = "FrontPanEndofCuttingLabel";
             FrontPanEndofCuttingLabel.Size = new Size(137, 25);
             FrontPanEndofCuttingLabel.TabIndex = 63;
@@ -883,7 +883,7 @@ namespace AgGrade.Controls
             // 
             FrontPanWidthUnitsLabel.AutoSize = true;
             FrontPanWidthUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanWidthUnitsLabel.Location = new Point(986, 63);
+            FrontPanWidthUnitsLabel.Location = new Point(986, 65);
             FrontPanWidthUnitsLabel.Name = "FrontPanWidthUnitsLabel";
             FrontPanWidthUnitsLabel.Size = new Size(44, 25);
             FrontPanWidthUnitsLabel.TabIndex = 62;
@@ -891,9 +891,9 @@ namespace AgGrade.Controls
             // 
             // FrontPanWidth
             // 
-            FrontPanWidth.Location = new Point(775, 55);
+            FrontPanWidth.Location = new Point(774, 57);
             FrontPanWidth.Name = "FrontPanWidth";
-            FrontPanWidth.Size = new Size(205, 43);
+            FrontPanWidth.Size = new Size(206, 43);
             FrontPanWidth.TabIndex = 61;
             FrontPanWidth.Unsigned = true;
             FrontPanWidth.Value = 0;
@@ -902,7 +902,7 @@ namespace AgGrade.Controls
             // 
             FrontPanWidthLabel.AutoSize = true;
             FrontPanWidthLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanWidthLabel.Location = new Point(702, 63);
+            FrontPanWidthLabel.Location = new Point(702, 65);
             FrontPanWidthLabel.Name = "FrontPanWidthLabel";
             FrontPanWidthLabel.Size = new Size(67, 25);
             FrontPanWidthLabel.TabIndex = 60;
@@ -912,7 +912,7 @@ namespace AgGrade.Controls
             // 
             FrontPanAntennaHeightUnitsLabel.AutoSize = true;
             FrontPanAntennaHeightUnitsLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanAntennaHeightUnitsLabel.Location = new Point(448, 63);
+            FrontPanAntennaHeightUnitsLabel.Location = new Point(448, 65);
             FrontPanAntennaHeightUnitsLabel.Name = "FrontPanAntennaHeightUnitsLabel";
             FrontPanAntennaHeightUnitsLabel.Size = new Size(44, 25);
             FrontPanAntennaHeightUnitsLabel.TabIndex = 59;
@@ -920,9 +920,9 @@ namespace AgGrade.Controls
             // 
             // FrontPanAntennaHeight
             // 
-            FrontPanAntennaHeight.Location = new Point(237, 55);
+            FrontPanAntennaHeight.Location = new Point(236, 57);
             FrontPanAntennaHeight.Name = "FrontPanAntennaHeight";
-            FrontPanAntennaHeight.Size = new Size(205, 43);
+            FrontPanAntennaHeight.Size = new Size(206, 43);
             FrontPanAntennaHeight.TabIndex = 58;
             FrontPanAntennaHeight.Unsigned = true;
             FrontPanAntennaHeight.Value = 0;
@@ -931,7 +931,7 @@ namespace AgGrade.Controls
             // 
             FrontPanAntennaHeightLabel.AutoSize = true;
             FrontPanAntennaHeightLabel.Font = new Font("Segoe UI", 14F);
-            FrontPanAntennaHeightLabel.Location = new Point(9, 63);
+            FrontPanAntennaHeightLabel.Location = new Point(9, 65);
             FrontPanAntennaHeightLabel.Name = "FrontPanAntennaHeightLabel";
             FrontPanAntennaHeightLabel.Size = new Size(222, 25);
             FrontPanAntennaHeightLabel.TabIndex = 57;
@@ -943,7 +943,7 @@ namespace AgGrade.Controls
             tabPage1.Controls.Add(RearPanBanner);
             tabPage1.Controls.Add(RearPanEndofFilling);
             tabPage1.Controls.Add(RearPanEndofFillingLabel);
-            tabPage1.Controls.Add(label9);
+            tabPage1.Controls.Add(RearPanBladeDistanceToFrontBladeUnitsLabel);
             tabPage1.Controls.Add(RearPanBladeDistanceToFrontBlade);
             tabPage1.Controls.Add(RearPanBladeDistanceToFrontBladeLabel);
             tabPage1.Controls.Add(RearPanAutoCutWhenFrontStopsLabel);
@@ -1000,7 +1000,7 @@ namespace AgGrade.Controls
             RearPanEndofFilling.Font = new Font("Segoe UI", 14F);
             RearPanEndofFilling.FormattingEnabled = true;
             RearPanEndofFilling.Items.AddRange(new object[] { "Float on surface", "Raise to max height" });
-            RearPanEndofFilling.Location = new Point(239, 143);
+            RearPanEndofFilling.Location = new Point(239, 151);
             RearPanEndofFilling.Name = "RearPanEndofFilling";
             RearPanEndofFilling.Size = new Size(366, 33);
             RearPanEndofFilling.TabIndex = 111;
@@ -1009,27 +1009,27 @@ namespace AgGrade.Controls
             // 
             RearPanEndofFillingLabel.AutoSize = true;
             RearPanEndofFillingLabel.Font = new Font("Segoe UI", 14F);
-            RearPanEndofFillingLabel.Location = new Point(107, 146);
+            RearPanEndofFillingLabel.Location = new Point(105, 155);
             RearPanEndofFillingLabel.Name = "RearPanEndofFillingLabel";
             RearPanEndofFillingLabel.Size = new Size(126, 25);
             RearPanEndofFillingLabel.TabIndex = 110;
             RearPanEndofFillingLabel.Text = "End of Filling:";
             // 
-            // label9
+            // RearPanBladeDistanceToFrontBladeUnitsLabel
             // 
-            label9.AutoSize = true;
-            label9.Font = new Font("Segoe UI", 14F);
-            label9.Location = new Point(988, 336);
-            label9.Name = "label9";
-            label9.Size = new Size(44, 25);
-            label9.TabIndex = 109;
-            label9.Text = "mm";
+            RearPanBladeDistanceToFrontBladeUnitsLabel.AutoSize = true;
+            RearPanBladeDistanceToFrontBladeUnitsLabel.Font = new Font("Segoe UI", 14F);
+            RearPanBladeDistanceToFrontBladeUnitsLabel.Location = new Point(986, 335);
+            RearPanBladeDistanceToFrontBladeUnitsLabel.Name = "RearPanBladeDistanceToFrontBladeUnitsLabel";
+            RearPanBladeDistanceToFrontBladeUnitsLabel.Size = new Size(44, 25);
+            RearPanBladeDistanceToFrontBladeUnitsLabel.TabIndex = 109;
+            RearPanBladeDistanceToFrontBladeUnitsLabel.Text = "mm";
             // 
             // RearPanBladeDistanceToFrontBlade
             // 
-            RearPanBladeDistanceToFrontBlade.Location = new Point(775, 328);
+            RearPanBladeDistanceToFrontBlade.Location = new Point(774, 327);
             RearPanBladeDistanceToFrontBlade.Name = "RearPanBladeDistanceToFrontBlade";
-            RearPanBladeDistanceToFrontBlade.Size = new Size(205, 43);
+            RearPanBladeDistanceToFrontBlade.Size = new Size(206, 43);
             RearPanBladeDistanceToFrontBlade.TabIndex = 108;
             RearPanBladeDistanceToFrontBlade.Unsigned = true;
             RearPanBladeDistanceToFrontBlade.Value = 0;
@@ -1038,7 +1038,7 @@ namespace AgGrade.Controls
             // 
             RearPanBladeDistanceToFrontBladeLabel.AutoSize = true;
             RearPanBladeDistanceToFrontBladeLabel.Font = new Font("Segoe UI", 14F);
-            RearPanBladeDistanceToFrontBladeLabel.Location = new Point(546, 336);
+            RearPanBladeDistanceToFrontBladeLabel.Location = new Point(546, 335);
             RearPanBladeDistanceToFrontBladeLabel.Name = "RearPanBladeDistanceToFrontBladeLabel";
             RearPanBladeDistanceToFrontBladeLabel.Size = new Size(223, 25);
             RearPanBladeDistanceToFrontBladeLabel.TabIndex = 107;
@@ -1048,7 +1048,7 @@ namespace AgGrade.Controls
             // 
             RearPanAutoCutWhenFrontStopsLabel.AutoSize = true;
             RearPanAutoCutWhenFrontStopsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanAutoCutWhenFrontStopsLabel.Location = new Point(12, 332);
+            RearPanAutoCutWhenFrontStopsLabel.Location = new Point(12, 335);
             RearPanAutoCutWhenFrontStopsLabel.Name = "RearPanAutoCutWhenFrontStopsLabel";
             RearPanAutoCutWhenFrontStopsLabel.Size = new Size(219, 25);
             RearPanAutoCutWhenFrontStopsLabel.TabIndex = 106;
@@ -1060,7 +1060,7 @@ namespace AgGrade.Controls
             RearPanAutoCutWhenFrontStops.Font = new Font("Segoe UI", 14F);
             RearPanAutoCutWhenFrontStops.FormattingEnabled = true;
             RearPanAutoCutWhenFrontStops.Items.AddRange(new object[] { "No", "Yes" });
-            RearPanAutoCutWhenFrontStops.Location = new Point(240, 329);
+            RearPanAutoCutWhenFrontStops.Location = new Point(239, 331);
             RearPanAutoCutWhenFrontStops.Name = "RearPanAutoCutWhenFrontStops";
             RearPanAutoCutWhenFrontStops.Size = new Size(74, 33);
             RearPanAutoCutWhenFrontStops.TabIndex = 105;
@@ -1069,7 +1069,7 @@ namespace AgGrade.Controls
             // 
             RearPanMinHeightLabel.AutoSize = true;
             RearPanMinHeightLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMinHeightLabel.Location = new Point(117, 239);
+            RearPanMinHeightLabel.Location = new Point(121, 245);
             RearPanMinHeightLabel.Name = "RearPanMinHeightLabel";
             RearPanMinHeightLabel.Size = new Size(110, 25);
             RearPanMinHeightLabel.TabIndex = 113;
@@ -1079,7 +1079,7 @@ namespace AgGrade.Controls
             // 
             RearPanMaxHeightLabel.AutoSize = true;
             RearPanMaxHeightLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMaxHeightLabel.Location = new Point(655, 239);
+            RearPanMaxHeightLabel.Location = new Point(656, 245);
             RearPanMaxHeightLabel.Name = "RearPanMaxHeightLabel";
             RearPanMaxHeightLabel.Size = new Size(113, 25);
             RearPanMaxHeightLabel.TabIndex = 104;
@@ -1089,7 +1089,7 @@ namespace AgGrade.Controls
             // 
             RearPanStopCuttingWhenFullLabel.AutoSize = true;
             RearPanStopCuttingWhenFullLabel.Font = new Font("Segoe UI", 14F);
-            RearPanStopCuttingWhenFullLabel.Location = new Point(18, 283);
+            RearPanStopCuttingWhenFullLabel.Location = new Point(21, 290);
             RearPanStopCuttingWhenFullLabel.Name = "RearPanStopCuttingWhenFullLabel";
             RearPanStopCuttingWhenFullLabel.Size = new Size(210, 25);
             RearPanStopCuttingWhenFullLabel.TabIndex = 103;
@@ -1101,7 +1101,7 @@ namespace AgGrade.Controls
             RearPanStopCuttingWhenFull.Font = new Font("Segoe UI", 14F);
             RearPanStopCuttingWhenFull.FormattingEnabled = true;
             RearPanStopCuttingWhenFull.Items.AddRange(new object[] { "No", "Yes" });
-            RearPanStopCuttingWhenFull.Location = new Point(239, 280);
+            RearPanStopCuttingWhenFull.Location = new Point(239, 286);
             RearPanStopCuttingWhenFull.Name = "RearPanStopCuttingWhenFull";
             RearPanStopCuttingWhenFull.Size = new Size(74, 33);
             RearPanStopCuttingWhenFull.TabIndex = 102;
@@ -1110,7 +1110,7 @@ namespace AgGrade.Controls
             // 
             RearPanMaxFillDepthUnitsLabel.AutoSize = true;
             RearPanMaxFillDepthUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMaxFillDepthUnitsLabel.Location = new Point(986, 190);
+            RearPanMaxFillDepthUnitsLabel.Location = new Point(986, 200);
             RearPanMaxFillDepthUnitsLabel.Name = "RearPanMaxFillDepthUnitsLabel";
             RearPanMaxFillDepthUnitsLabel.Size = new Size(44, 25);
             RearPanMaxFillDepthUnitsLabel.TabIndex = 101;
@@ -1118,9 +1118,9 @@ namespace AgGrade.Controls
             // 
             // RearPanMaxFillDepth
             // 
-            RearPanMaxFillDepth.Location = new Point(775, 182);
+            RearPanMaxFillDepth.Location = new Point(774, 192);
             RearPanMaxFillDepth.Name = "RearPanMaxFillDepth";
-            RearPanMaxFillDepth.Size = new Size(205, 43);
+            RearPanMaxFillDepth.Size = new Size(206, 43);
             RearPanMaxFillDepth.TabIndex = 100;
             RearPanMaxFillDepth.Unsigned = true;
             RearPanMaxFillDepth.Value = 0;
@@ -1129,7 +1129,7 @@ namespace AgGrade.Controls
             // 
             RearPanMaxFillDepthLabel.AutoSize = true;
             RearPanMaxFillDepthLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMaxFillDepthLabel.Location = new Point(632, 190);
+            RearPanMaxFillDepthLabel.Location = new Point(632, 200);
             RearPanMaxFillDepthLabel.Name = "RearPanMaxFillDepthLabel";
             RearPanMaxFillDepthLabel.Size = new Size(137, 25);
             RearPanMaxFillDepthLabel.TabIndex = 99;
@@ -1139,7 +1139,7 @@ namespace AgGrade.Controls
             // 
             RearPanCapacityUnitsLabel.AutoSize = true;
             RearPanCapacityUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanCapacityUnitsLabel.Location = new Point(985, 287);
+            RearPanCapacityUnitsLabel.Location = new Point(986, 290);
             RearPanCapacityUnitsLabel.Name = "RearPanCapacityUnitsLabel";
             RearPanCapacityUnitsLabel.Size = new Size(35, 25);
             RearPanCapacityUnitsLabel.TabIndex = 98;
@@ -1147,9 +1147,9 @@ namespace AgGrade.Controls
             // 
             // RearPanCapacity
             // 
-            RearPanCapacity.Location = new Point(775, 279);
+            RearPanCapacity.Location = new Point(774, 282);
             RearPanCapacity.Name = "RearPanCapacity";
-            RearPanCapacity.Size = new Size(205, 43);
+            RearPanCapacity.Size = new Size(206, 43);
             RearPanCapacity.TabIndex = 97;
             RearPanCapacity.Unsigned = true;
             RearPanCapacity.Value = 0;
@@ -1158,7 +1158,7 @@ namespace AgGrade.Controls
             // 
             RearPanCapacityLabel.AutoSize = true;
             RearPanCapacityLabel.Font = new Font("Segoe UI", 14F);
-            RearPanCapacityLabel.Location = new Point(681, 287);
+            RearPanCapacityLabel.Location = new Point(681, 290);
             RearPanCapacityLabel.Name = "RearPanCapacityLabel";
             RearPanCapacityLabel.Size = new Size(88, 25);
             RearPanCapacityLabel.TabIndex = 96;
@@ -1171,18 +1171,18 @@ namespace AgGrade.Controls
             groupBox6.Controls.Add(RearBladeIntegralMulLabel);
             groupBox6.Controls.Add(RearBladeIntegralMultiplier);
             groupBox6.Controls.Add(RearBladeDeadbandLabel);
-            groupBox6.Location = new Point(6, 538);
+            groupBox6.Location = new Point(6, 510);
             groupBox6.Name = "groupBox6";
-            groupBox6.Size = new Size(1039, 79);
+            groupBox6.Size = new Size(1039, 66);
             groupBox6.TabIndex = 92;
             groupBox6.TabStop = false;
             groupBox6.Text = "PWM";
             // 
             // RearBladeDeadband
             // 
-            RearBladeDeadband.Location = new Point(769, 31);
+            RearBladeDeadband.Location = new Point(768, 22);
             RearBladeDeadband.Name = "RearBladeDeadband";
-            RearBladeDeadband.Size = new Size(205, 43);
+            RearBladeDeadband.Size = new Size(206, 43);
             RearBladeDeadband.TabIndex = 93;
             RearBladeDeadband.Unsigned = true;
             RearBladeDeadband.Value = 0;
@@ -1191,7 +1191,7 @@ namespace AgGrade.Controls
             // 
             RearBladeIntegralMulLabel.AutoSize = true;
             RearBladeIntegralMulLabel.Font = new Font("Segoe UI", 14F);
-            RearBladeIntegralMulLabel.Location = new Point(57, 38);
+            RearBladeIntegralMulLabel.Location = new Point(57, 30);
             RearBladeIntegralMulLabel.Name = "RearBladeIntegralMulLabel";
             RearBladeIntegralMulLabel.Size = new Size(168, 25);
             RearBladeIntegralMulLabel.TabIndex = 90;
@@ -1199,9 +1199,9 @@ namespace AgGrade.Controls
             // 
             // RearBladeIntegralMultiplier
             // 
-            RearBladeIntegralMultiplier.Location = new Point(231, 31);
+            RearBladeIntegralMultiplier.Location = new Point(230, 22);
             RearBladeIntegralMultiplier.Name = "RearBladeIntegralMultiplier";
-            RearBladeIntegralMultiplier.Size = new Size(205, 43);
+            RearBladeIntegralMultiplier.Size = new Size(206, 43);
             RearBladeIntegralMultiplier.TabIndex = 91;
             RearBladeIntegralMultiplier.Unsigned = true;
             RearBladeIntegralMultiplier.Value = 0;
@@ -1210,7 +1210,7 @@ namespace AgGrade.Controls
             // 
             RearBladeDeadbandLabel.AutoSize = true;
             RearBladeDeadbandLabel.Font = new Font("Segoe UI", 14F);
-            RearBladeDeadbandLabel.Location = new Point(660, 38);
+            RearBladeDeadbandLabel.Location = new Point(660, 30);
             RearBladeDeadbandLabel.Name = "RearBladeDeadbandLabel";
             RearBladeDeadbandLabel.Size = new Size(103, 25);
             RearBladeDeadbandLabel.TabIndex = 92;
@@ -1225,18 +1225,18 @@ namespace AgGrade.Controls
             groupBox5.Controls.Add(RearBladePWMMinDown);
             groupBox5.Controls.Add(RearBladePWMMaxDownLabel);
             groupBox5.Controls.Add(RearBladePWMMaxDown);
-            groupBox5.Location = new Point(9, 453);
+            groupBox5.Location = new Point(6, 442);
             groupBox5.Name = "groupBox5";
-            groupBox5.Size = new Size(1036, 79);
+            groupBox5.Size = new Size(1039, 66);
             groupBox5.TabIndex = 91;
             groupBox5.TabStop = false;
             groupBox5.Text = "PWM Blade Down";
             // 
             // RearBladePWMGainDown
             // 
-            RearBladePWMGainDown.Location = new Point(231, 31);
+            RearBladePWMGainDown.Location = new Point(230, 22);
             RearBladePWMGainDown.Name = "RearBladePWMGainDown";
-            RearBladePWMGainDown.Size = new Size(202, 43);
+            RearBladePWMGainDown.Size = new Size(206, 43);
             RearBladePWMGainDown.TabIndex = 80;
             RearBladePWMGainDown.Unsigned = true;
             RearBladePWMGainDown.Value = 0;
@@ -1245,7 +1245,7 @@ namespace AgGrade.Controls
             // 
             RearBladePWMGainDownLabel.AutoSize = true;
             RearBladePWMGainDownLabel.Font = new Font("Segoe UI", 14F);
-            RearBladePWMGainDownLabel.Location = new Point(170, 38);
+            RearBladePWMGainDownLabel.Location = new Point(170, 30);
             RearBladePWMGainDownLabel.Name = "RearBladePWMGainDownLabel";
             RearBladePWMGainDownLabel.Size = new Size(55, 25);
             RearBladePWMGainDownLabel.TabIndex = 79;
@@ -1255,7 +1255,7 @@ namespace AgGrade.Controls
             // 
             RearBladePWMMinDownLabel.AutoSize = true;
             RearBladePWMMinDownLabel.Font = new Font("Segoe UI", 14F);
-            RearBladePWMMinDownLabel.Location = new Point(442, 37);
+            RearBladePWMMinDownLabel.Location = new Point(442, 30);
             RearBladePWMMinDownLabel.Name = "RearBladePWMMinDownLabel";
             RearBladePWMMinDownLabel.Size = new Size(49, 25);
             RearBladePWMMinDownLabel.TabIndex = 81;
@@ -1263,9 +1263,9 @@ namespace AgGrade.Controls
             // 
             // RearBladePWMMinDown
             // 
-            RearBladePWMMinDown.Location = new Point(497, 30);
+            RearBladePWMMinDown.Location = new Point(497, 22);
             RearBladePWMMinDown.Name = "RearBladePWMMinDown";
-            RearBladePWMMinDown.Size = new Size(205, 43);
+            RearBladePWMMinDown.Size = new Size(206, 43);
             RearBladePWMMinDown.TabIndex = 82;
             RearBladePWMMinDown.Unsigned = true;
             RearBladePWMMinDown.Value = 0;
@@ -1274,7 +1274,7 @@ namespace AgGrade.Controls
             // 
             RearBladePWMMaxDownLabel.AutoSize = true;
             RearBladePWMMaxDownLabel.Font = new Font("Segoe UI", 14F);
-            RearBladePWMMaxDownLabel.Location = new Point(708, 37);
+            RearBladePWMMaxDownLabel.Location = new Point(711, 30);
             RearBladePWMMaxDownLabel.Name = "RearBladePWMMaxDownLabel";
             RearBladePWMMaxDownLabel.Size = new Size(52, 25);
             RearBladePWMMaxDownLabel.TabIndex = 83;
@@ -1282,9 +1282,9 @@ namespace AgGrade.Controls
             // 
             // RearBladePWMMaxDown
             // 
-            RearBladePWMMaxDown.Location = new Point(766, 30);
+            RearBladePWMMaxDown.Location = new Point(768, 22);
             RearBladePWMMaxDown.Name = "RearBladePWMMaxDown";
-            RearBladePWMMaxDown.Size = new Size(205, 43);
+            RearBladePWMMaxDown.Size = new Size(206, 43);
             RearBladePWMMaxDown.TabIndex = 84;
             RearBladePWMMaxDown.Unsigned = true;
             RearBladePWMMaxDown.Value = 0;
@@ -1298,18 +1298,18 @@ namespace AgGrade.Controls
             groupBox4.Controls.Add(RearBladePWMMinUp);
             groupBox4.Controls.Add(RearBladePWMMaxUpLabel);
             groupBox4.Controls.Add(RearBladePWMMaxUp);
-            groupBox4.Location = new Point(9, 368);
+            groupBox4.Location = new Point(6, 374);
             groupBox4.Name = "groupBox4";
-            groupBox4.Size = new Size(1036, 79);
+            groupBox4.Size = new Size(1039, 66);
             groupBox4.TabIndex = 90;
             groupBox4.TabStop = false;
             groupBox4.Text = "PWM Blade Up";
             // 
             // RearBladePWMGainUp
             // 
-            RearBladePWMGainUp.Location = new Point(231, 31);
+            RearBladePWMGainUp.Location = new Point(230, 22);
             RearBladePWMGainUp.Name = "RearBladePWMGainUp";
-            RearBladePWMGainUp.Size = new Size(205, 43);
+            RearBladePWMGainUp.Size = new Size(206, 43);
             RearBladePWMGainUp.TabIndex = 80;
             RearBladePWMGainUp.Unsigned = true;
             RearBladePWMGainUp.Value = 0;
@@ -1318,7 +1318,7 @@ namespace AgGrade.Controls
             // 
             RearBladePWMGainUpLabel.AutoSize = true;
             RearBladePWMGainUpLabel.Font = new Font("Segoe UI", 14F);
-            RearBladePWMGainUpLabel.Location = new Point(170, 38);
+            RearBladePWMGainUpLabel.Location = new Point(170, 30);
             RearBladePWMGainUpLabel.Name = "RearBladePWMGainUpLabel";
             RearBladePWMGainUpLabel.Size = new Size(55, 25);
             RearBladePWMGainUpLabel.TabIndex = 79;
@@ -1328,7 +1328,7 @@ namespace AgGrade.Controls
             // 
             RearBladePWMMinUpLabel.AutoSize = true;
             RearBladePWMMinUpLabel.Font = new Font("Segoe UI", 14F);
-            RearBladePWMMinUpLabel.Location = new Point(442, 38);
+            RearBladePWMMinUpLabel.Location = new Point(442, 30);
             RearBladePWMMinUpLabel.Name = "RearBladePWMMinUpLabel";
             RearBladePWMMinUpLabel.Size = new Size(49, 25);
             RearBladePWMMinUpLabel.TabIndex = 81;
@@ -1336,9 +1336,9 @@ namespace AgGrade.Controls
             // 
             // RearBladePWMMinUp
             // 
-            RearBladePWMMinUp.Location = new Point(497, 30);
+            RearBladePWMMinUp.Location = new Point(497, 22);
             RearBladePWMMinUp.Name = "RearBladePWMMinUp";
-            RearBladePWMMinUp.Size = new Size(205, 43);
+            RearBladePWMMinUp.Size = new Size(206, 43);
             RearBladePWMMinUp.TabIndex = 82;
             RearBladePWMMinUp.Unsigned = true;
             RearBladePWMMinUp.Value = 0;
@@ -1347,7 +1347,7 @@ namespace AgGrade.Controls
             // 
             RearBladePWMMaxUpLabel.AutoSize = true;
             RearBladePWMMaxUpLabel.Font = new Font("Segoe UI", 14F);
-            RearBladePWMMaxUpLabel.Location = new Point(708, 38);
+            RearBladePWMMaxUpLabel.Location = new Point(711, 30);
             RearBladePWMMaxUpLabel.Name = "RearBladePWMMaxUpLabel";
             RearBladePWMMaxUpLabel.Size = new Size(52, 25);
             RearBladePWMMaxUpLabel.TabIndex = 83;
@@ -1355,9 +1355,9 @@ namespace AgGrade.Controls
             // 
             // RearBladePWMMaxUp
             // 
-            RearBladePWMMaxUp.Location = new Point(766, 31);
+            RearBladePWMMaxUp.Location = new Point(768, 22);
             RearBladePWMMaxUp.Name = "RearBladePWMMaxUp";
-            RearBladePWMMaxUp.Size = new Size(205, 43);
+            RearBladePWMMaxUp.Size = new Size(206, 43);
             RearBladePWMMaxUp.TabIndex = 84;
             RearBladePWMMaxUp.Unsigned = true;
             RearBladePWMMaxUp.Value = 0;
@@ -1366,7 +1366,7 @@ namespace AgGrade.Controls
             // 
             RearPanMaxCutDepthUnitsLabel.AutoSize = true;
             RearPanMaxCutDepthUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMaxCutDepthUnitsLabel.Location = new Point(448, 190);
+            RearPanMaxCutDepthUnitsLabel.Location = new Point(448, 200);
             RearPanMaxCutDepthUnitsLabel.Name = "RearPanMaxCutDepthUnitsLabel";
             RearPanMaxCutDepthUnitsLabel.Size = new Size(44, 25);
             RearPanMaxCutDepthUnitsLabel.TabIndex = 89;
@@ -1376,7 +1376,7 @@ namespace AgGrade.Controls
             // 
             RearPanEquippedLabel.AutoSize = true;
             RearPanEquippedLabel.Font = new Font("Segoe UI", 14F);
-            RearPanEquippedLabel.Location = new Point(137, 20);
+            RearPanEquippedLabel.Location = new Point(135, 20);
             RearPanEquippedLabel.Name = "RearPanEquippedLabel";
             RearPanEquippedLabel.Size = new Size(96, 25);
             RearPanEquippedLabel.TabIndex = 86;
@@ -1384,7 +1384,7 @@ namespace AgGrade.Controls
             // 
             // RearPanMaxCutDepth
             // 
-            RearPanMaxCutDepth.Location = new Point(236, 182);
+            RearPanMaxCutDepth.Location = new Point(236, 192);
             RearPanMaxCutDepth.Name = "RearPanMaxCutDepth";
             RearPanMaxCutDepth.Size = new Size(206, 43);
             RearPanMaxCutDepth.TabIndex = 88;
@@ -1395,7 +1395,7 @@ namespace AgGrade.Controls
             // 
             RearPanMaxCutDepthLabel.AutoSize = true;
             RearPanMaxCutDepthLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMaxCutDepthLabel.Location = new Point(89, 190);
+            RearPanMaxCutDepthLabel.Location = new Point(89, 200);
             RearPanMaxCutDepthLabel.Name = "RearPanMaxCutDepthLabel";
             RearPanMaxCutDepthLabel.Size = new Size(142, 25);
             RearPanMaxCutDepthLabel.TabIndex = 87;
@@ -1416,7 +1416,7 @@ namespace AgGrade.Controls
             // 
             RearPanMinHeightUnitsLabel.AutoSize = true;
             RearPanMinHeightUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMinHeightUnitsLabel.Location = new Point(448, 239);
+            RearPanMinHeightUnitsLabel.Location = new Point(448, 245);
             RearPanMinHeightUnitsLabel.Name = "RearPanMinHeightUnitsLabel";
             RearPanMinHeightUnitsLabel.Size = new Size(44, 25);
             RearPanMinHeightUnitsLabel.TabIndex = 95;
@@ -1424,7 +1424,7 @@ namespace AgGrade.Controls
             // 
             // RearPanMinHeight
             // 
-            RearPanMinHeight.Location = new Point(236, 231);
+            RearPanMinHeight.Location = new Point(236, 237);
             RearPanMinHeight.Name = "RearPanMinHeight";
             RearPanMinHeight.Size = new Size(206, 43);
             RearPanMinHeight.TabIndex = 94;
@@ -1435,7 +1435,7 @@ namespace AgGrade.Controls
             // 
             RearPanMaxHeightUnitsLabel.AutoSize = true;
             RearPanMaxHeightUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanMaxHeightUnitsLabel.Location = new Point(985, 239);
+            RearPanMaxHeightUnitsLabel.Location = new Point(986, 245);
             RearPanMaxHeightUnitsLabel.Name = "RearPanMaxHeightUnitsLabel";
             RearPanMaxHeightUnitsLabel.Size = new Size(44, 25);
             RearPanMaxHeightUnitsLabel.TabIndex = 84;
@@ -1443,7 +1443,7 @@ namespace AgGrade.Controls
             // 
             // RearPanMaxHeight
             // 
-            RearPanMaxHeight.Location = new Point(774, 231);
+            RearPanMaxHeight.Location = new Point(774, 237);
             RearPanMaxHeight.Name = "RearPanMaxHeight";
             RearPanMaxHeight.Size = new Size(206, 43);
             RearPanMaxHeight.TabIndex = 83;
@@ -1456,7 +1456,7 @@ namespace AgGrade.Controls
             RearPanEndofCutting.Font = new Font("Segoe UI", 14F);
             RearPanEndofCutting.FormattingEnabled = true;
             RearPanEndofCutting.Items.AddRange(new object[] { "Float on surface", "Raise to max height" });
-            RearPanEndofCutting.Location = new Point(239, 104);
+            RearPanEndofCutting.Location = new Point(239, 106);
             RearPanEndofCutting.Name = "RearPanEndofCutting";
             RearPanEndofCutting.Size = new Size(366, 33);
             RearPanEndofCutting.TabIndex = 82;
@@ -1465,7 +1465,7 @@ namespace AgGrade.Controls
             // 
             RearPanEndofCuttingLabel.AutoSize = true;
             RearPanEndofCuttingLabel.Font = new Font("Segoe UI", 14F);
-            RearPanEndofCuttingLabel.Location = new Point(96, 108);
+            RearPanEndofCuttingLabel.Location = new Point(94, 110);
             RearPanEndofCuttingLabel.Name = "RearPanEndofCuttingLabel";
             RearPanEndofCuttingLabel.Size = new Size(137, 25);
             RearPanEndofCuttingLabel.TabIndex = 81;
@@ -1475,7 +1475,7 @@ namespace AgGrade.Controls
             // 
             RearPanWidthUnitsLabel.AutoSize = true;
             RearPanWidthUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanWidthUnitsLabel.Location = new Point(986, 63);
+            RearPanWidthUnitsLabel.Location = new Point(986, 65);
             RearPanWidthUnitsLabel.Name = "RearPanWidthUnitsLabel";
             RearPanWidthUnitsLabel.Size = new Size(44, 25);
             RearPanWidthUnitsLabel.TabIndex = 80;
@@ -1483,9 +1483,9 @@ namespace AgGrade.Controls
             // 
             // RearPanWidth
             // 
-            RearPanWidth.Location = new Point(775, 55);
+            RearPanWidth.Location = new Point(774, 57);
             RearPanWidth.Name = "RearPanWidth";
-            RearPanWidth.Size = new Size(205, 43);
+            RearPanWidth.Size = new Size(206, 43);
             RearPanWidth.TabIndex = 79;
             RearPanWidth.Unsigned = true;
             RearPanWidth.Value = 0;
@@ -1494,7 +1494,7 @@ namespace AgGrade.Controls
             // 
             RearPanWidthLabel.AutoSize = true;
             RearPanWidthLabel.Font = new Font("Segoe UI", 14F);
-            RearPanWidthLabel.Location = new Point(702, 63);
+            RearPanWidthLabel.Location = new Point(702, 65);
             RearPanWidthLabel.Name = "RearPanWidthLabel";
             RearPanWidthLabel.Size = new Size(67, 25);
             RearPanWidthLabel.TabIndex = 78;
@@ -1504,7 +1504,7 @@ namespace AgGrade.Controls
             // 
             RearPanAntennaHeightUnitsLabel.AutoSize = true;
             RearPanAntennaHeightUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanAntennaHeightUnitsLabel.Location = new Point(448, 63);
+            RearPanAntennaHeightUnitsLabel.Location = new Point(448, 65);
             RearPanAntennaHeightUnitsLabel.Name = "RearPanAntennaHeightUnitsLabel";
             RearPanAntennaHeightUnitsLabel.Size = new Size(44, 25);
             RearPanAntennaHeightUnitsLabel.TabIndex = 77;
@@ -1512,9 +1512,9 @@ namespace AgGrade.Controls
             // 
             // RearPanAntennaHeight
             // 
-            RearPanAntennaHeight.Location = new Point(237, 55);
+            RearPanAntennaHeight.Location = new Point(236, 57);
             RearPanAntennaHeight.Name = "RearPanAntennaHeight";
-            RearPanAntennaHeight.Size = new Size(205, 43);
+            RearPanAntennaHeight.Size = new Size(206, 43);
             RearPanAntennaHeight.TabIndex = 76;
             RearPanAntennaHeight.Unsigned = true;
             RearPanAntennaHeight.Value = 0;
@@ -1523,7 +1523,7 @@ namespace AgGrade.Controls
             // 
             RearPanAntennaHeightLabel.AutoSize = true;
             RearPanAntennaHeightLabel.Font = new Font("Segoe UI", 14F);
-            RearPanAntennaHeightLabel.Location = new Point(9, 63);
+            RearPanAntennaHeightLabel.Location = new Point(9, 65);
             RearPanAntennaHeightLabel.Name = "RearPanAntennaHeightLabel";
             RearPanAntennaHeightLabel.Size = new Size(222, 25);
             RearPanAntennaHeightLabel.TabIndex = 75;
@@ -1752,7 +1752,7 @@ namespace AgGrade.Controls
         private Label label8;
         private Label RearPanAutoCutWhenFrontStopsLabel;
         private ComboBox RearPanAutoCutWhenFrontStops;
-        private Label label9;
+        private Label RearPanBladeDistanceToFrontBladeUnitsLabel;
         private NumericInput RearPanBladeDistanceToFrontBlade;
         private Label RearPanBladeDistanceToFrontBladeLabel;
         private ComboBox FrontPanEndofFilling;

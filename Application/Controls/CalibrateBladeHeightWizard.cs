@@ -147,9 +147,9 @@ namespace AgGrade.Controls
         {
             ValidateStatusAndSettings();
 
-            Height1.ForeColor = PanColor;
-            Height2.ForeColor = PanColor;
-            Height3.ForeColor = PanColor;
+            Height1.ForeColor = UiTheme.MapText(PanColor);
+            Height2.ForeColor = UiTheme.MapText(PanColor);
+            Height3.ForeColor = UiTheme.MapText(PanColor);
         }
 
         /// <summary>

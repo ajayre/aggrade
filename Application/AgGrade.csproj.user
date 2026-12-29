@@ -4,6 +4,12 @@
     <Compile Update="Controls\AppSettingsEditor.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Update="Controls\BladeCard.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Controls\ButtonDock.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Controls\CalibrateApronAngleWizard.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -16,14 +22,26 @@
     <Compile Update="Controls\COMPortSelector.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Update="Controls\DockButton.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Controls\EquipmentEditor.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Update="Controls\IndicatorButton.cs">
-      <SubType>UserControl</SubType>
+    <Compile Update="Controls\FloatingDock.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Update="Controls\Map.cs">
       <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\Map.Docks.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\MapInfoDock.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Controls\MapOptionsDock.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Update="Controls\MiniMap.cs">
       <SubType>UserControl</SubType>
@@ -38,7 +56,13 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Update="Controls\StatusBar.cs">
-      <SubType>UserControl</SubType>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Controls\ThemedGroupBox.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Controls\ThemedTabControl.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Update="Controls\Wizard.cs">
       <SubType>UserControl</SubType>
@@ -47,6 +71,9 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Update="MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="MainForm.Docks.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="SplashForm.cs">

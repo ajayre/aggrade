@@ -68,18 +68,12 @@ namespace AgGrade.Controls
         private AppSettings _CurrentAppSettings;
         private EquipmentStatus _CurrentEquipmentStatus;
 
-        public delegate void ResetPanLoad(bool Front);
-        public event ResetPanLoad OnResetPanLoad = null;
-
         public delegate void StartSurveying(BoundaryModes Mode);
         public delegate void SurveyBoundaryChanged(BoundaryModes Mode);
         public event StartSurveying OnStartSurveying = null;
         public event Action OnStopSurveying = null;
         public event SurveyBoundaryChanged OnSurveyBoundaryChanged = null;
         public event Action OnAddBenchmark = null;
-
-        public Color FrontPanColor = Color.Black;
-        public Color RearPanColor = Color.Black;
 
         static Map()
         {
@@ -99,6 +93,7 @@ namespace AgGrade.Controls
         public Map()
         {
             InitializeComponent();
+            BuildDocks();
 
             MapGen = new MapGenerator();
             MapGen.TractorYOffset = 5;
@@ -108,13 +103,8 @@ namespace AgGrade.Controls
             FrontScraperFix = new GNSSFix();
             RearScraperFix = new GNSSFix();
 
-            FrontBladeHeightLabel.Text = "X mm";
-            RearBladeHeightLabel.Text = "X mm";
-            FrontLoadLabel.Text = "0.0 LCY";
-            RearLoadLabel.Text = "0.0 LCY";
-            HeadingLabel.Text = "0" + DegreeSymbol;
-            SpeedLabel.Text = "0 MPH";
-            FieldNameLabel.Text = "";
+            InfoDock.ShowMovement("0" + DegreeSymbol, "0 MPH");
+            InfoDock.ShowName("", false);
 
             FirstRender = true;
 
@@ -205,13 +195,13 @@ namespace AgGrade.Controls
 
             if (CurrentField != null)
             {
-                FieldNameLabel.Text = Field!.Name.Substring(0, Field.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : Field.Name.Length);
+                InfoDock.ShowName(Field.Name.Substring(0, Field.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : Field.Name.Length), false);
                 ShowFieldUI();
                 FirstRender = true;
             }
             else
             {
-                FieldNameLabel.Text = "";
+                InfoDock.ShowName("", false);
                 ShowBasicUI();
             }
         }
@@ -230,7 +220,6 @@ namespace AgGrade.Controls
 
             if (CurrentSurvey != null)
             {
-                FieldNameLabel.Text = Survey!.Name.Substring(0, Survey.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : Survey.Name.Length);
                 ShowSurveyUI();
                 FirstRender = true;
 
@@ -242,7 +231,7 @@ namespace AgGrade.Controls
             }
             else
             {
-                FieldNameLabel.Text = "";
+                InfoDock.ShowName("", false);
                 ShowBasicUI();
             }
         }
@@ -256,24 +245,13 @@ namespace AgGrade.Controls
             bool IsRecording
             )
         {
-            if (IsRecording)
+            StartStopSurveyBtn.Icon = IsRecording ? UiIcon.Stop : UiIcon.Record;
+            StartStopSurveyBtn.Text = IsRecording ? "Stop" : "Record";
+            StartStopSurveyBtn.Look = IsRecording ? DockButton.Looks.Stop : DockButton.Looks.Off;
+
+            if (CurrentSurvey != null)
             {
-                StartStopSurveyBtn.Image = Properties.Resources.stop_48px;
-                if (CurrentSurvey != null)
-                {
-                    FieldNameLabel.Text = "     " + CurrentSurvey!.Name.Substring(0, CurrentSurvey.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : CurrentSurvey.Name.Length);
-                    ;
-                    FieldNameLabel.Image = Properties.Resources.led_red_24px;
-                }
-            }
-            else
-            {
-                StartStopSurveyBtn.Image = Properties.Resources.record_48px;
-                if (CurrentSurvey != null)
-                {
-                    FieldNameLabel.Text = CurrentSurvey!.Name.Substring(0, CurrentSurvey.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : CurrentSurvey.Name.Length);
-                    FieldNameLabel.Image = null;
-                }
+                InfoDock.ShowName(CurrentSurvey.Name.Substring(0, CurrentSurvey.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : CurrentSurvey.Name.Length), IsRecording);
             }
         }
 
@@ -286,110 +264,8 @@ namespace AgGrade.Controls
             BoundaryModes Mode
             )
         {
-            switch (Mode)
-            {
-                case BoundaryModes.None:
-                    BoundaryLeftBtn.Image = Properties.Resources.boundary_left48px;
-                    BoundaryRightBtn.Image = Properties.Resources.boundary_right48px;
-                    break;
-
-                case BoundaryModes.Left:
-                    BoundaryLeftBtn.Image = Properties.Resources.boundary_left_selected48px;
-                    BoundaryRightBtn.Image = Properties.Resources.boundary_right48px;
-                    break;
-
-                case BoundaryModes.Right:
-                    BoundaryLeftBtn.Image = Properties.Resources.boundary_left48px;
-                    BoundaryRightBtn.Image = Properties.Resources.boundary_right_selected48px;
-                    break;
-            }
-        }
-
-        /// <summary>
-        /// Shows the UI for surveying
-        /// </summary>
-        private void ShowSurveyUI
-            (
-            )
-        {
-            FrontBladeHeightLabel.Visible = false;
-            FrontLoadLabel.Visible = false;
-            RearBladeHeightLabel.Visible = false;
-            RearLoadLabel.Visible = false;
-
-            ElevationMapBtn.Visible = false;
-            CutFillMapBtn.Visible = false;
-            CompletionMapBtn.Visible = false;
-            FlowBtn.Visible = false;
-            PondingBtn.Visible = false;
-
-            ToggleHaulArrowsBtn.Visible = false;
-            BenchmarkBtn.Visible = false;
-            ClearActivityBtn.Visible = false;
-
-            AddBenchmarkBtn.Visible = true;
-            ToggleSurveyCoverageBtn.Visible = true;
-            StartStopSurveyBtn.Visible = true;
-            BoundaryLeftBtn.Visible = true;
-            BoundaryRightBtn.Visible = true;
-        }
-
-        /// <summary>
-        /// Shows the UI for fields
-        /// </summary>
-        private void ShowFieldUI
-            (
-            )
-        {
-            FrontBladeHeightLabel.Visible = true;
-            FrontLoadLabel.Visible = true;
-            RearBladeHeightLabel.Visible = true;
-            RearLoadLabel.Visible = true;
-
-            ElevationMapBtn.Visible = true;
-            CutFillMapBtn.Visible = true;
-            CompletionMapBtn.Visible = true;
-            FlowBtn.Visible = true;
-            PondingBtn.Visible = true;
-
-            ToggleHaulArrowsBtn.Visible = true;
-            BenchmarkBtn.Visible = true;
-            ClearActivityBtn.Visible = true;
-
-            AddBenchmarkBtn.Visible = false;
-            ToggleSurveyCoverageBtn.Visible = false;
-            StartStopSurveyBtn.Visible = false;
-            BoundaryLeftBtn.Visible = false;
-            BoundaryRightBtn.Visible = false;
-        }
-
-        /// <summary>
-        /// Shows a basic UI for when no field and no survey are loaded
-        /// </summary>
-        private void ShowBasicUI
-            (
-            )
-        {
-            FrontBladeHeightLabel.Visible = false;
-            FrontLoadLabel.Visible = false;
-            RearBladeHeightLabel.Visible = false;
-            RearLoadLabel.Visible = false;
-
-            ElevationMapBtn.Visible = false;
-            CutFillMapBtn.Visible = false;
-            CompletionMapBtn.Visible = false;
-            FlowBtn.Visible = false;
-            PondingBtn.Visible = false;
-
-            ToggleHaulArrowsBtn.Visible = false;
-            BenchmarkBtn.Visible = false;
-            ClearActivityBtn.Visible = false;
-
-            AddBenchmarkBtn.Visible = false;
-            ToggleSurveyCoverageBtn.Visible = false;
-            StartStopSurveyBtn.Visible = false;
-            BoundaryLeftBtn.Visible = false;
-            BoundaryRightBtn.Visible = false;
+            BoundaryLeftBtn.IsOn = (Mode == BoundaryModes.Left);
+            BoundaryRightBtn.IsOn = (Mode == BoundaryModes.Right);
         }
 
         /// <summary>
@@ -480,20 +356,10 @@ namespace AgGrade.Controls
             ShowPerf();
 #endif
 
-            if (CurrentField != null)
-            {
-                FrontBladeHeightLabel.Text = _CurrentEquipmentStatus.FrontPan.BladeHeight.ToString() + " mm";
-                RearBladeHeightLabel.Text = _CurrentEquipmentStatus.RearPan.BladeHeight.ToString() + " mm";
-
-                FrontLoadLabel.Text = _CurrentEquipmentStatus.FrontPan.LoadLCY.ToString("F1") + " LCY";
-                RearLoadLabel.Text = _CurrentEquipmentStatus.RearPan.LoadLCY.ToString("F1") + " LCY";
-            }
-
             double TrueHeading = TractorFix.Vector.TrackTrueDeg;
             if (TrueHeading >= 359.5) TrueHeading = 0;
 
-            HeadingLabel.Text = TrueHeading.ToString("F1") + DegreeSymbol;
-            SpeedLabel.Text = TractorFix.Vector.SpeedMph.ToString("F1") + " MPH";
+            InfoDock.ShowMovement(TrueHeading.ToString("F1") + DegreeSymbol, TractorFix.Vector.SpeedMph.ToString("F1") + " MPH");
 
             if (FirstRender)
             {
@@ -522,7 +388,7 @@ namespace AgGrade.Controls
                 BeginInvoke(new Action(ShowPerf));
                 return;
             }
-            FieldNameLabel.Text = LastPerf.ToString();
+            InfoDock.ShowName(LastPerf.ToString(), false);
         }
 #endif
 
@@ -593,7 +459,7 @@ namespace AgGrade.Controls
             (
             )
         {
-            ScaleFactor = MapGenerator.CalculateScaleFactorToFit(CurrentField, MapCanvas.Width, MapCanvas.Height, TractorHeading());
+            ScaleFactor = MapGenerator.CalculateScaleFactorToFit(CurrentField, GetFitSize().Width, GetFitSize().Height, TractorHeading());
         }
 
         /// <summary>
@@ -628,29 +494,9 @@ namespace AgGrade.Controls
             {
                 if (CurrentField != null)
                 {
-                    ScaleFactor = MapGenerator.CalculateScaleFactorToFit(CurrentField, MapCanvas.Width, MapCanvas.Height, TractorHeading());
+                    ScaleFactor = MapGenerator.CalculateScaleFactorToFit(CurrentField, GetFitSize().Width, GetFitSize().Height, TractorHeading());
                 }
             }
-        }
-
-        /// <summary>
-        /// Called when the user taps on the front load
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void FrontLoadLabel_Click(object sender, EventArgs e)
-        {
-            OnResetPanLoad?.Invoke(true);
-        }
-
-        /// <summary>
-        /// Called when the user taps on the rear load
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void RearLoadLabel_Click(object sender, EventArgs e)
-        {
-            OnResetPanLoad?.Invoke(false);
         }
 
         /// <summary>
@@ -661,6 +507,7 @@ namespace AgGrade.Controls
         private void ToggleHaulArrowsBtn_Click(object sender, EventArgs e)
         {
             ShowHaulArrows = !ShowHaulArrows;
+            UpdateOptionButtons();
         }
 
         /// <summary>
@@ -671,6 +518,7 @@ namespace AgGrade.Controls
         private void CutFillMapBtn_Click(object sender, EventArgs e)
         {
             MapType = MapGenerator.MapTypes.CutFill;
+            UpdateOptionButtons();
         }
 
         /// <summary>
@@ -681,6 +529,7 @@ namespace AgGrade.Controls
         private void ElevationMapBtn_Click(object sender, EventArgs e)
         {
             MapType = MapGenerator.MapTypes.Elevation;
+            UpdateOptionButtons();
         }
 
         /// <summary>
@@ -691,6 +540,7 @@ namespace AgGrade.Controls
         private void CompletionMapBtn_Click(object sender, EventArgs e)
         {
             MapType = MapGenerator.MapTypes.Completion;
+            UpdateOptionButtons();
         }
 
         /// <summary>
@@ -719,6 +569,7 @@ namespace AgGrade.Controls
         private void FlowBtn_Click(object sender, EventArgs e)
         {
             ShowSurfaceFlow = !ShowSurfaceFlow;
+            UpdateOptionButtons();
             if (ShowSurfaceFlow)
             {
                 ShowSurfaceFlowMap();
@@ -744,6 +595,7 @@ namespace AgGrade.Controls
         private void BenchmarkBtn_Click(object sender, EventArgs e)
         {
             ShowBenchmarks = !ShowBenchmarks;
+            UpdateOptionButtons();
         }
 
         /// <summary>
@@ -754,6 +606,7 @@ namespace AgGrade.Controls
         private void SatelliteBtn_Click(object sender, EventArgs e)
         {
             ShowSatelliteBasemap = !ShowSatelliteBasemap;
+            UpdateOptionButtons();
         }
 
         /// <summary>
@@ -764,6 +617,7 @@ namespace AgGrade.Controls
         private void PondingBtn_Click(object sender, EventArgs e)
         {
             ShowPonding = !ShowPonding;
+            UpdateOptionButtons();
             if (ShowPonding)
             {
                 ShowPondingMap();
@@ -785,14 +639,6 @@ namespace AgGrade.Controls
 
         private void Map_Load(object sender, EventArgs e)
         {
-        }
-
-        private void Map_VisibleChanged(object sender, EventArgs e)
-        {
-            FrontBladeHeightLabel.ForeColor = FrontPanColor;
-            FrontLoadLabel.ForeColor = FrontPanColor;
-            RearBladeHeightLabel.ForeColor = RearPanColor;
-            RearLoadLabel.ForeColor = RearPanColor;
         }
 
         /// <summary>
@@ -871,6 +717,7 @@ namespace AgGrade.Controls
         private void ToggleSurveyCoverageBtn_Click(object sender, EventArgs e)
         {
             ShowSurveyCoverage = !ShowSurveyCoverage;
+            UpdateOptionButtons();
         }
 
         /// <summary>

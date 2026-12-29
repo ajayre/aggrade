@@ -14,9 +14,13 @@ using Color = System.Drawing.Color;
 
 namespace AgGrade.Controls
 {
-    public partial class StatusPage : UserControl
+    public partial class StatusPage : UserControl, IThemed
     {
         private const double KPH_TO_MPH = 0.621371;
+
+        /// <summary>How visible the grid is on the progress chart, from 0 to 1</summary>
+        private const double CHART_GRID_OPACITY = 0.6;
+
         private EquipmentStatus? PreviousStatus = null;
         private Field? ChartField;
 
@@ -24,6 +28,30 @@ namespace AgGrade.Controls
         {
             InitializeComponent();
             Pages.SelectedIndexChanged += Pages_SelectedIndexChanged;
+        }
+
+        /// <summary>
+        /// Updates the page and the progress chart to match the current theme
+        /// </summary>
+        public void ApplyTheme
+            (
+            )
+        {
+            UiPalette Colors = UiTheme.Palette;
+            BackColor = Colors.Page;
+            ForeColor = Colors.Text;
+
+            ScottPlot.Color TextColor = ScottPlot.Color.FromColor(Colors.Text);
+            ScottPlot.Color BorderColor = ScottPlot.Color.FromColor(Colors.Border);
+            ProgressChart.Plot.FigureBackground.Color = ScottPlot.Color.FromColor(Colors.Page);
+            ProgressChart.Plot.DataBackground.Color = ScottPlot.Color.FromColor(Colors.Input);
+            ProgressChart.Plot.Axes.Color(TextColor);
+            ProgressChart.Plot.Axes.Title.Label.ForeColor = TextColor;
+            ProgressChart.Plot.Grid.MajorLineColor = BorderColor.WithAlpha(CHART_GRID_OPACITY);
+            ProgressChart.Plot.Legend.BackgroundColor = ScottPlot.Color.FromColor(Colors.Panel);
+            ProgressChart.Plot.Legend.FontColor = TextColor;
+            ProgressChart.Plot.Legend.OutlineColor = BorderColor;
+            ProgressChart.Refresh();
         }
 
         /// <summary>
@@ -300,8 +328,8 @@ namespace AgGrade.Controls
                 }
                 else
                 {
-                    textBox.BackColor = SystemColors.Control;
-                    textBox.ForeColor = SystemColors.WindowText;
+                    textBox.BackColor = UiTheme.Palette.Input;
+                    textBox.ForeColor = UiTheme.Palette.Text;
                 }
             }
         }
@@ -469,6 +497,9 @@ namespace AgGrade.Controls
             ProgressChart.Plot.YLabel("Cubic Yards");
             ProgressChart.Plot.Legend.IsVisible = true;
             ProgressChart.Plot.Title("Field Progress");
+
+            // showing times replaces the axis, which loses its colors
+            ApplyTheme();
 
             ProgressChart.Refresh();
         }

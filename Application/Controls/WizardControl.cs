@@ -107,11 +107,9 @@ namespace AgGrade.Controls
             (
             )
         {
-            if (TabControl != null)
+            if (TabControl is ThemedTabControl Pages)
             {
-                TabControl!.Appearance = TabAppearance.FlatButtons;
-                TabControl!.ItemSize = new Size(0, 1);
-                TabControl!.SizeMode = TabSizeMode.Fixed;
+                Pages.HideTabs = true;
             }
         }
 

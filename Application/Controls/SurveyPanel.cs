@@ -10,10 +10,10 @@ using System.Windows.Forms;
 
 namespace AgGrade.Controls
 {
-    public partial class SurveyPanel : UserControl
+    public partial class SurveyPanel : UserControl, IThemed
     {
-        private Color COLOR1 = Color.FromArgb(0xCB, 0x9C, 0x52);
-        private Color COLOR2 = Color.FromArgb(0xD6, 0xB2, 0x79);
+        /// <summary>Icon before it was recolored for the theme</summary>
+        private Image? OriginalIcon = null;
 
         public event Action<object> OnClicked = null;
 
@@ -38,8 +38,12 @@ namespace AgGrade.Controls
 
         public Image? DisplayIcon
         {
-            get { return Icon.BackgroundImage; }
-            set { Icon.BackgroundImage = value; }
+            get { return OriginalIcon; }
+            set
+            {
+                OriginalIcon = value;
+                ApplyTheme();
+            }
         }
 
         private bool _Odd;
@@ -49,19 +53,24 @@ namespace AgGrade.Controls
             set
             {
                 _Odd = value;
-                if (Odd)
-                {
-                    SurveyName.BackColor = COLOR1;
-                    LastModified.BackColor = COLOR1;
-                    Icon.BackColor = COLOR1;
-                }
-                else
-                {
-                    SurveyName.BackColor = COLOR2;
-                    LastModified.BackColor = COLOR2;
-                    Icon.BackColor = COLOR2;
-                }
+                ApplyTheme();
             }
+        }
+
+        /// <summary>
+        /// Updates the row to match the current theme
+        /// </summary>
+        public void ApplyTheme
+            (
+            )
+        {
+            Color RowColor = Odd ? UiTheme.Palette.RowOdd : UiTheme.Palette.RowEven;
+            SurveyName.BackColor = RowColor;
+            LastModified.BackColor = RowColor;
+            Icon.BackColor = RowColor;
+            SurveyName.ForeColor = UiTheme.Palette.Text;
+            LastModified.ForeColor = UiTheme.Palette.Text;
+            Icon.BackgroundImage = UiTheme.TintIcon(OriginalIcon, RowColor);
         }
 
         public SurveyPanel()

@@ -23,6 +23,12 @@ namespace AgGrade.Controls
         {
             InitializeComponent();
 
+            // make sure every setting can be reached if the screen is too small to show them all
+            foreach (TabPage Page in Pages.TabPages)
+            {
+                Page.AutoScroll = true;
+            }
+
             // Wire up event handlers
             FrontPanEquipped.SelectedIndexChanged += FrontPanEquipped_SelectedIndexChanged;
             FrontPanEndofCutting.SelectedIndexChanged += FrontPanEndofCutting_SelectedIndexChanged;
@@ -319,6 +325,7 @@ namespace AgGrade.Controls
             RearPanMaxHeightLabel.Enabled = isEquipped;
             RearPanAutoCutWhenFrontStopsLabel.Enabled = isEquipped;
             RearPanBladeDistanceToFrontBladeLabel.Enabled = isEquipped;
+            RearPanBladeDistanceToFrontBladeUnitsLabel.Enabled = isEquipped;
 
             // Enable/disable Rear Blade PWM controls based on equipped status
             RearBladePWMGainUp.Enabled = isEquipped;

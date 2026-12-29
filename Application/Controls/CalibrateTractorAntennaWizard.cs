@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace AgGrade.Controls
 {
-    internal partial class CalibrateTractorAntennaWizard : WizardControl
+    internal partial class CalibrateTractorAntennaWizard : WizardControl, IThemed
     {
         private bool Pose1Valid;
         private double Pose1Latitude;
@@ -27,6 +27,23 @@ namespace AgGrade.Controls
         private int SavedLeftOffsetMm;
         private int SavedForwardOffsetMm;
         private bool CalibrationCompleted;
+
+        /// <summary>
+        /// Updates the page to match the current theme
+        /// </summary>
+        public void ApplyTheme
+            (
+            )
+        {
+            BackColor = UiTheme.Palette.Page;
+            ForeColor = UiTheme.Palette.Text;
+
+            // the diagrams have black text so they always need a light background
+            pictureBox1.BackColor = UiPalette.LIGHT.Page;
+            pictureBox2.BackColor = UiPalette.LIGHT.Page;
+            pictureBox1.BringToFront();
+            pictureBox2.BringToFront();
+        }
 
         public CalibrateTractorAntennaWizard()
         {
