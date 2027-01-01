@@ -106,6 +106,8 @@ namespace AgGrade
             BladeCtrl.OnFrontStoppedCutting += BladeCtrl_OnFrontStoppedCutting;
             BladeCtrl.OnRearStoppedCutting += BladeCtrl_OnRearStoppedCutting;
             BladeCtrl.OnRequestRearBladeStartCutting += BladeCtrl_OnRequestRearBladeStartCutting;
+            BladeCtrl.OnLocationLost += SoundControllerAlarm;
+            BladeCtrl.OnCalibrationEnded += BladeCtrl_OnCalibrationEnded;
 
             TractorIMUFound = false;
             FrontIMUFound = false;
@@ -258,7 +260,7 @@ namespace AgGrade
 
             // make sure the controller knows the curent blade modes
             Controller.SetFrontBladeMode(CurrentEquipmentStatus.FrontPan.Mode);
-            Controller.SetRearBladeMode(CurrentEquipmentStatus.FrontPan.Mode);
+            Controller.SetRearBladeMode(CurrentEquipmentStatus.RearPan.Mode);
         }
 
         private void Controller_OnControllerLost()
@@ -272,6 +274,10 @@ namespace AgGrade
             StatusBar.SetLedState(StatusBar.Leds.Controller, StatusBar.LedState.Error);
 
             SoundControllerAlarm();
+
+            // don't carry on cutting or filling when the controller comes back, the operator has to start it
+            SetFrontBladeToManual();
+            SetRearBladeToManual();
 
             // no longer have RTK
             CurrentEquipmentStatus.TractorFix.RTK = RTKStatus.None;
@@ -328,18 +334,69 @@ namespace AgGrade
 
             StatusBar.ShowEStop = true;
 
+            SetFrontBladeToManual();
+            SetRearBladeToManual();
+
+            GetStatusPage()?.ShowStatus(CurrentEquipmentStatus, CurrentAppSettings);
+
+            SoundControllerAlarm();
+        }
+
+        /// <summary>
+        /// Puts the front blade into manual
+        /// </summary>
+        private void SetFrontBladeToManual
+            (
+            )
+        {
             CurrentEquipmentStatus.FrontPan.Mode = PanStatus.BladeMode.Manual;
             SetFrontPanIndicator(PanIndicatorStates.None);
             Controller.SetFrontBladeMode(CurrentEquipmentStatus.FrontPan.Mode);
             UpdateFrontBladeMode(CurrentEquipmentStatus.FrontPan.Mode);
+        }
 
+        /// <summary>
+        /// Puts the rear blade into manual
+        /// </summary>
+        private void SetRearBladeToManual
+            (
+            )
+        {
             CurrentEquipmentStatus.RearPan.Mode = PanStatus.BladeMode.Manual;
             SetRearPanIndicator(PanIndicatorStates.None);
             Controller.SetRearBladeMode(CurrentEquipmentStatus.RearPan.Mode);
             UpdateRearBladeMode(CurrentEquipmentStatus.RearPan.Mode);
+        }
 
-            GetStatusPage()?.ShowStatus(CurrentEquipmentStatus, CurrentAppSettings);
+        /// <summary>
+        /// The controller has put the front blade into manual because of a problem,
+        /// such as not being able to read the height of the blade
+        /// </summary>
+        private void Controller_OnFrontBladeForcedManual()
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(Controller_OnFrontBladeForcedManual);
+                return;
+            }
 
+            SetFrontBladeToManual();
+            SoundControllerAlarm();
+        }
+
+        /// <summary>
+        /// The controller has put the rear blade into manual because of a problem,
+        /// such as not being able to read the height of the blade
+        /// </summary>
+        private void Controller_OnRearBladeForcedManual()
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(Controller_OnRearBladeForcedManual);
+                return;
+            }
+
+            SetRearBladeToManual();
             SoundControllerAlarm();
         }
 
@@ -468,6 +525,7 @@ namespace AgGrade
             calibrationPage.CurrentField = CurrentField;
             calibrationPage.CurrentEquipmentStatus = CurrentEquipmentStatus;
             calibrationPage.Controller = Controller;
+            calibrationPage.BladeCtrl = BladeCtrl;
             calibrationPage.FrontPanColor = FRONT_PAN_COLOR;
             calibrationPage.RearPanColor = REAR_PAN_COLOR;
             calibrationPage.Parent = ContentPanel;
@@ -781,11 +839,13 @@ namespace AgGrade
         {
             if (Front)
             {
-                CurrentEquipmentStatus.FrontPan.LoadLCY = 0;
+                FieldUpdater.ResetFrontLoad();
+                CurrentEquipmentStatus.FrontPan.CapacityWarningOccurred = false;
             }
             else
             {
-                CurrentEquipmentStatus.RearPan.LoadLCY = 0;
+                FieldUpdater.ResetRearLoad();
+                CurrentEquipmentStatus.RearPan.CapacityWarningOccurred = false;
             }
         }
 
@@ -1073,6 +1133,9 @@ namespace AgGrade
             )
         {
             EquipmentSettings EquipmentSettings = Editor!.GetSettings();
+            // the response of the blades comes from calibration and isn't on the settings page so carry it over
+            EquipmentSettings.FrontBlade.CopyResponseFrom(CurrentEquipmentSettings.FrontBlade);
+            EquipmentSettings.RearBlade.CopyResponseFrom(CurrentEquipmentSettings.RearBlade);
             EquipmentSettings.Save();
             CurrentEquipmentSettings = EquipmentSettings;
 
@@ -1299,6 +1362,8 @@ namespace AgGrade
 
             Controller.OnFrontBladeJogged += Controller_OnFrontBladeJogged;
             Controller.OnRearBladeJogged += Controller_OnRearBladeJogged;
+            Controller.OnFrontBladeForcedManual += Controller_OnFrontBladeForcedManual;
+            Controller.OnRearBladeForcedManual += Controller_OnRearBladeForcedManual;
 
             Controller.OnEnableSecondaryTabletMode += Controller_EnableSecondaryTabletMode;
 
@@ -1704,6 +1769,7 @@ namespace AgGrade
 
             if (Mode == PanStatus.BladeMode.AutoCutting)
             {
+                CurrentEquipmentStatus.RearPan.CapacityWarningOccurred = false;
                 FieldUpdater.StartRearCutting();
             }
             else if (Mode == PanStatus.BladeMode.AutoFilling)
@@ -2446,6 +2512,21 @@ namespace AgGrade
             UpdateRearBladeMode(CurrentEquipmentStatus.RearPan.Mode);
 
             SetRearPanIndicator(PanIndicatorStates.Transport);
+        }
+
+        /// <summary>
+        /// Called when the calibration of a blade has ended. The blade is in manual
+        /// </summary>
+        /// <param name="IsFront">true for front blade, false for rear</param>
+        private void BladeCtrl_OnCalibrationEnded(bool IsFront)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<bool>(BladeCtrl_OnCalibrationEnded), IsFront);
+                return;
+            }
+
+            if (IsFront) SetFrontBladeToManual(); else SetRearBladeToManual();
         }
 
         /// <summary>

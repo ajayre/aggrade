@@ -115,7 +115,6 @@ namespace AgGrade.Controls
             Settings.RearPan.CapacityCY = ValidateUInt(RearPanCapacity.Value, "Rear Pan Capacity");
             Settings.RearPan.StopCuttingWhenFull = RearPanStopCuttingWhenFull.SelectedIndex == 1;
             Settings.RearPan.AutoCutWhenFrontStops = RearPanAutoCutWhenFrontStops.SelectedIndex == 1;
-            Settings.RearPan.BladeDistanceToFrontBladeMm = ValidateUInt(RearPanBladeDistanceToFrontBlade.Value, "Rear Pan Blade Dist to Front Blade");
 
             // Parse Front Blade PWM Settings
             Settings.FrontBlade.PWMGainUp = ValidateUInt(FrontBladePWMGainUp.Value, "Front Blade PWM Gain Up");
@@ -138,8 +137,6 @@ namespace AgGrade.Controls
             Settings.RearBlade.Deadband = ValidateUInt(RearBladeDeadband.Value, "Rear Blade Deadband");
 
             // parse misc settings
-            Settings.MinBinCoveragePcent = ValidateUInt(MinBinCoveragePcent.Value, "Minimum Bin Coverage");
-            if (Settings.MinBinCoveragePcent > 100) Settings.MinBinCoveragePcent = 100;
             Settings.SoilSwellFactor = SoilSwellFactor.Value;
 
             return Settings;
@@ -189,7 +186,6 @@ namespace AgGrade.Controls
             RearPanCapacity.Value = (int)Settings.RearPan.CapacityCY;
             RearPanStopCuttingWhenFull.SelectedIndex = Settings.RearPan.StopCuttingWhenFull ? 1 : 0;
             RearPanAutoCutWhenFrontStops.SelectedIndex = Settings.RearPan.AutoCutWhenFrontStops ? 1 : 0;
-            RearPanBladeDistanceToFrontBlade.Value = (int)Settings.RearPan.BladeDistanceToFrontBladeMm;
 
             // Display Front Blade PWM Settings
             FrontBladePWMGainUp.Value = (int)Settings.FrontBlade.PWMGainUp;
@@ -212,7 +208,6 @@ namespace AgGrade.Controls
             RearBladeDeadband.Value = (int)Settings.RearBlade.Deadband;
 
             // Display misc settings
-            MinBinCoveragePcent.Value = (int)Settings.MinBinCoveragePcent;
             SoilSwellFactor.Value = Settings.SoilSwellFactor;
 
             // Update UI state after displaying settings
@@ -303,7 +298,6 @@ namespace AgGrade.Controls
             RearPanCapacity.Enabled = isEquipped;
             RearPanStopCuttingWhenFull.Enabled = isEquipped;
             RearPanAutoCutWhenFrontStops.Enabled = isEquipped;
-            RearPanBladeDistanceToFrontBlade.Enabled = isEquipped;
 
             // Enable/disable associated labels
             RearPanAntennaHeightUnitsLabel.Enabled = isEquipped;
@@ -324,8 +318,6 @@ namespace AgGrade.Controls
             RearPanStopCuttingWhenFullLabel.Enabled = isEquipped;
             RearPanMaxHeightLabel.Enabled = isEquipped;
             RearPanAutoCutWhenFrontStopsLabel.Enabled = isEquipped;
-            RearPanBladeDistanceToFrontBladeLabel.Enabled = isEquipped;
-            RearPanBladeDistanceToFrontBladeUnitsLabel.Enabled = isEquipped;
 
             // Enable/disable Rear Blade PWM controls based on equipped status
             RearBladePWMGainUp.Enabled = isEquipped;

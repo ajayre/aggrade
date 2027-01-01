@@ -108,6 +108,12 @@ namespace AgGrade.Controller
         public event BladeJogged OnFrontBladeJogged = null;
         public event BladeJogged OnRearBladeJogged = null;
 
+        /// <summary>
+        /// Raised when the controller has put a blade into manual because of a problem
+        /// </summary>
+        public event Action OnFrontBladeForcedManual = null;
+        public event Action OnRearBladeForcedManual = null;
+
         public delegate void GnssStateChanged(GnssQualityState State);
         public event GnssStateChanged OnTractorGnssStateChanged = null;
         public event GnssStateChanged OnFrontGnssStateChanged = null;
@@ -586,6 +592,8 @@ namespace AgGrade.Controller
                 case PGNValues.PGN_FRONT_BLADE_JOG_DOWN:
                 case PGNValues.PGN_REAR_BLADE_JOG_UP:
                 case PGNValues.PGN_REAR_BLADE_JOG_DOWN:
+                case PGNValues.PGN_FRONT_STATE:
+                case PGNValues.PGN_REAR_STATE:
                 case PGNValues.PGN_YOU_ARE_SECONDARY:
                     urgent = true;
                     break;
@@ -852,6 +860,14 @@ namespace AgGrade.Controller
 
                 case PGNValues.PGN_REAR_BLADE_JOG_DOWN:
                     OnRearBladeJogged?.Invoke(false);
+                    break;
+
+                case PGNValues.PGN_FRONT_STATE:
+                    if (stat.GetByte() == (byte)PanStatus.BladeMode.Manual) OnFrontBladeForcedManual?.Invoke();
+                    break;
+
+                case PGNValues.PGN_REAR_STATE:
+                    if (stat.GetByte() == (byte)PanStatus.BladeMode.Manual) OnRearBladeForcedManual?.Invoke();
                     break;
 
                 case PGNValues.PGN_YOU_ARE_SECONDARY:
@@ -1238,7 +1254,7 @@ namespace AgGrade.Controller
                     break;
 
                 case IMUs.Rear:
-                    PGN = PGNValues.PGN_FRONT_IMU_ORIENT;
+                    PGN = PGNValues.PGN_REAR_IMU_ORIENT;
                     break;
 
                 case IMUs.FrontApron:
@@ -1295,7 +1311,7 @@ namespace AgGrade.Controller
                     break;
 
                 case IMUs.Rear:
-                    PGN = PGNValues.PGN_FRONT_IMU_LEVEL;
+                    PGN = PGNValues.PGN_REAR_IMU_LEVEL;
                     break;
 
                 case IMUs.FrontApron:

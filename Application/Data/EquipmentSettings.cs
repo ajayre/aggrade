@@ -36,7 +36,6 @@ namespace AgGrade.Data
         public uint CapacityCY;
         public bool StopCuttingWhenFull;
         public bool AutoCutWhenFrontStops;
-        public uint BladeDistanceToFrontBladeMm;
 
         public PanSettings
             (
@@ -54,7 +53,6 @@ namespace AgGrade.Data
             CapacityCY = 8;
             StopCuttingWhenFull = false;
             AutoCutWhenFrontStops = false;
-            BladeDistanceToFrontBladeMm = 0;
         }
 
         public XElement ToXml
@@ -73,8 +71,7 @@ namespace AgGrade.Data
                 new XElement("MaxFillDepthMm", MaxFillDepthMm),
                 new XElement("CapacityCY", CapacityCY),
                 new XElement("StopCuttingWhenFull", StopCuttingWhenFull),
-                new XElement("AutoCutWhenFrontStops", AutoCutWhenFrontStops),
-                new XElement("BladeDistanceToFrontBladeMm", BladeDistanceToFrontBladeMm)
+                new XElement("AutoCutWhenFrontStops", AutoCutWhenFrontStops)
             );
         }
 
@@ -177,13 +174,6 @@ namespace AgGrade.Data
             {
                 AutoCutWhenFrontStops = autoCutWhenFrontStops;
             }
-
-            // Parse BladeDistanceToFrontBladeMm
-            XElement? bladeDistanceToFrontBladeMmElement = xml.Element("BladeDistanceToFrontBladeMm");
-            if (bladeDistanceToFrontBladeMmElement != null && uint.TryParse(bladeDistanceToFrontBladeMmElement.Value, out uint bladeDistanceToFrontBladeMm))
-            {
-                BladeDistanceToFrontBladeMm = bladeDistanceToFrontBladeMm;
-            }
         }
     }
 
@@ -198,7 +188,6 @@ namespace AgGrade.Data
         public PanSettings RearPan;
         public BladeConfiguration FrontBlade;
         public BladeConfiguration RearBlade;
-        public uint MinBinCoveragePcent;
         public double SoilSwellFactor;
 
         public EquipmentSettings
@@ -211,7 +200,6 @@ namespace AgGrade.Data
             TractorTurningCircleM = 0;
             TractorWidthMm = 0;
 
-            MinBinCoveragePcent = 30;
             SoilSwellFactor = 1.3;
 
             FrontPan = new PanSettings();
@@ -260,7 +248,6 @@ namespace AgGrade.Data
                         new XElement("RearPanSettings", RearPan.ToXml().Elements()),
                         new XElement("FrontBladeSettings", FrontBlade.ToXml().Elements()),
                         new XElement("RearBladeSettings", RearBlade.ToXml().Elements()),
-                        new XElement("MinBinCoveragePcent", MinBinCoveragePcent),
                         new XElement("SoilSwellFactor", SoilSwellFactor)
                     )
                 );
@@ -331,13 +318,6 @@ namespace AgGrade.Data
                 if (tractorWidthElement != null && uint.TryParse(tractorWidthElement.Value, out uint tractorWidth))
                 {
                     TractorWidthMm = tractorWidth;
-                }
-
-                // Parse MinBinCoveragePcent
-                XElement? minBinCoveragePcentElement = root.Element("MinBinCoveragePcent");
-                if (minBinCoveragePcentElement != null && uint.TryParse(minBinCoveragePcentElement.Value, out uint minBinCoveragePcent))
-                {
-                    MinBinCoveragePcent = minBinCoveragePcent;
                 }
 
                 // Parse SoilSwellFactor

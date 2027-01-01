@@ -104,9 +104,6 @@ namespace AgGrade.Controls
             RearPanBanner = new Panel();
             RearPanEndofFilling = new ComboBox();
             RearPanEndofFillingLabel = new Label();
-            RearPanBladeDistanceToFrontBladeUnitsLabel = new Label();
-            RearPanBladeDistanceToFrontBlade = new NumericInput();
-            RearPanBladeDistanceToFrontBladeLabel = new Label();
             RearPanAutoCutWhenFrontStopsLabel = new Label();
             RearPanAutoCutWhenFrontStops = new ComboBox();
             RearPanMinHeightLabel = new Label();
@@ -158,9 +155,6 @@ namespace AgGrade.Controls
             tabPage3 = new TabPage();
             SoilSwellFactor = new NumericInputF();
             label17 = new Label();
-            label7 = new Label();
-            MinBinCoveragePcent = new NumericInput();
-            label8 = new Label();
             Pages.SuspendLayout();
             TractorPage.SuspendLayout();
             tabPage2.SuspendLayout();
@@ -943,9 +937,6 @@ namespace AgGrade.Controls
             tabPage1.Controls.Add(RearPanBanner);
             tabPage1.Controls.Add(RearPanEndofFilling);
             tabPage1.Controls.Add(RearPanEndofFillingLabel);
-            tabPage1.Controls.Add(RearPanBladeDistanceToFrontBladeUnitsLabel);
-            tabPage1.Controls.Add(RearPanBladeDistanceToFrontBlade);
-            tabPage1.Controls.Add(RearPanBladeDistanceToFrontBladeLabel);
             tabPage1.Controls.Add(RearPanAutoCutWhenFrontStopsLabel);
             tabPage1.Controls.Add(RearPanAutoCutWhenFrontStops);
             tabPage1.Controls.Add(RearPanMinHeightLabel);
@@ -1014,35 +1005,6 @@ namespace AgGrade.Controls
             RearPanEndofFillingLabel.Size = new Size(126, 25);
             RearPanEndofFillingLabel.TabIndex = 110;
             RearPanEndofFillingLabel.Text = "End of Filling:";
-            // 
-            // RearPanBladeDistanceToFrontBladeUnitsLabel
-            // 
-            RearPanBladeDistanceToFrontBladeUnitsLabel.AutoSize = true;
-            RearPanBladeDistanceToFrontBladeUnitsLabel.Font = new Font("Segoe UI", 14F);
-            RearPanBladeDistanceToFrontBladeUnitsLabel.Location = new Point(986, 335);
-            RearPanBladeDistanceToFrontBladeUnitsLabel.Name = "RearPanBladeDistanceToFrontBladeUnitsLabel";
-            RearPanBladeDistanceToFrontBladeUnitsLabel.Size = new Size(44, 25);
-            RearPanBladeDistanceToFrontBladeUnitsLabel.TabIndex = 109;
-            RearPanBladeDistanceToFrontBladeUnitsLabel.Text = "mm";
-            // 
-            // RearPanBladeDistanceToFrontBlade
-            // 
-            RearPanBladeDistanceToFrontBlade.Location = new Point(774, 327);
-            RearPanBladeDistanceToFrontBlade.Name = "RearPanBladeDistanceToFrontBlade";
-            RearPanBladeDistanceToFrontBlade.Size = new Size(206, 43);
-            RearPanBladeDistanceToFrontBlade.TabIndex = 108;
-            RearPanBladeDistanceToFrontBlade.Unsigned = true;
-            RearPanBladeDistanceToFrontBlade.Value = 0;
-            // 
-            // RearPanBladeDistanceToFrontBladeLabel
-            // 
-            RearPanBladeDistanceToFrontBladeLabel.AutoSize = true;
-            RearPanBladeDistanceToFrontBladeLabel.Font = new Font("Segoe UI", 14F);
-            RearPanBladeDistanceToFrontBladeLabel.Location = new Point(546, 335);
-            RearPanBladeDistanceToFrontBladeLabel.Name = "RearPanBladeDistanceToFrontBladeLabel";
-            RearPanBladeDistanceToFrontBladeLabel.Size = new Size(223, 25);
-            RearPanBladeDistanceToFrontBladeLabel.TabIndex = 107;
-            RearPanBladeDistanceToFrontBladeLabel.Text = "Blade Dist to Front Blade:";
             // 
             // RearPanAutoCutWhenFrontStopsLabel
             // 
@@ -1534,9 +1496,6 @@ namespace AgGrade.Controls
             tabPage3.BackColor = SystemColors.Control;
             tabPage3.Controls.Add(SoilSwellFactor);
             tabPage3.Controls.Add(label17);
-            tabPage3.Controls.Add(label7);
-            tabPage3.Controls.Add(MinBinCoveragePcent);
-            tabPage3.Controls.Add(label8);
             tabPage3.Location = new Point(4, 48);
             tabPage3.Name = "tabPage3";
             tabPage3.Padding = new Padding(3);
@@ -1548,7 +1507,7 @@ namespace AgGrade.Controls
             // 
             SoilSwellFactor.ButtonChangeAmount = 0.05D;
             SoilSwellFactor.DecimalPlaces = 2U;
-            SoilSwellFactor.Location = new Point(311, 55);
+            SoilSwellFactor.Location = new Point(311, 6);
             SoilSwellFactor.Maximum = 2D;
             SoilSwellFactor.Minimum = 1D;
             SoilSwellFactor.Name = "SoilSwellFactor";
@@ -1560,40 +1519,11 @@ namespace AgGrade.Controls
             // 
             label17.AutoSize = true;
             label17.Font = new Font("Segoe UI", 14F);
-            label17.Location = new Point(153, 61);
+            label17.Location = new Point(153, 12);
             label17.Name = "label17";
             label17.Size = new Size(152, 25);
             label17.TabIndex = 60;
             label17.Text = "Soil Swell Factor:";
-            // 
-            // label7
-            // 
-            label7.AutoSize = true;
-            label7.Font = new Font("Segoe UI", 14F);
-            label7.Location = new Point(518, 15);
-            label7.Name = "label7";
-            label7.Size = new Size(28, 25);
-            label7.TabIndex = 59;
-            label7.Text = "%";
-            // 
-            // MinBinCoveragePcent
-            // 
-            MinBinCoveragePcent.Location = new Point(311, 6);
-            MinBinCoveragePcent.Name = "MinBinCoveragePcent";
-            MinBinCoveragePcent.Size = new Size(201, 43);
-            MinBinCoveragePcent.TabIndex = 58;
-            MinBinCoveragePcent.Unsigned = true;
-            MinBinCoveragePcent.Value = 0;
-            // 
-            // label8
-            // 
-            label8.AutoSize = true;
-            label8.Font = new Font("Segoe UI", 14F);
-            label8.Location = new Point(14, 15);
-            label8.Name = "label8";
-            label8.Size = new Size(291, 25);
-            label8.TabIndex = 57;
-            label8.Text = "Cutting/Filling Min Bin Coverage:";
             // 
             // EquipmentEditor
             // 
@@ -1747,14 +1677,8 @@ namespace AgGrade.Controls
         private Label RearPanMinHeightLabel;
         private Label RearPanMaxHeightLabel;
         private TabPage tabPage3;
-        private Label label7;
-        private NumericInput MinBinCoveragePcent;
-        private Label label8;
         private Label RearPanAutoCutWhenFrontStopsLabel;
         private ComboBox RearPanAutoCutWhenFrontStops;
-        private Label RearPanBladeDistanceToFrontBladeUnitsLabel;
-        private NumericInput RearPanBladeDistanceToFrontBlade;
-        private Label RearPanBladeDistanceToFrontBladeLabel;
         private ComboBox FrontPanEndofFilling;
         private Label FrontPanEndofFillingLabel;
         private ComboBox RearPanEndofFilling;

@@ -26,6 +26,7 @@ namespace AgGrade.Controls
         public EquipmentStatus? CurrentEquipmentStatus = null;
         public EquipmentSettings? CurrentEquipmentSettings = null;
         public OGController? Controller = null;
+        public BladeController? BladeCtrl = null;
 
         private WizardControl? _Content;
         public WizardControl? Content
@@ -88,6 +89,7 @@ namespace AgGrade.Controls
                 _Content.CurrentEquipmentStatus = CurrentEquipmentStatus;
                 _Content.CurrentEquipmentSettings = CurrentEquipmentSettings;
                 _Content.Controller = Controller;
+                _Content.BladeCtrl = BladeCtrl;
                 _Content.Activated();
                 WizardBody.Controls.Add(_Content);
             }

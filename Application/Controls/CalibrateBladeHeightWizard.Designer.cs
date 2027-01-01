@@ -48,6 +48,11 @@
             textBox5 = new TextBox();
             CaptureMaxBtn = new Button();
             textBox4 = new TextBox();
+            tabPage5 = new TabPage();
+            Height4 = new TextBox();
+            MeasureStatus = new TextBox();
+            MeasureBtn = new Button();
+            MeasureInstructions = new TextBox();
             tabPage4 = new TabPage();
             ReturnBtn = new Button();
             ResultMsg = new TextBox();
@@ -61,6 +66,7 @@
             ((System.ComponentModel.ISupportInitialize)pictureBox2).BeginInit();
             tabPage3.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox3).BeginInit();
+            tabPage5.SuspendLayout();
             tabPage4.SuspendLayout();
             panel1.SuspendLayout();
             SuspendLayout();
@@ -70,6 +76,7 @@
             Pages.Controls.Add(tabPage1);
             Pages.Controls.Add(tabPage2);
             Pages.Controls.Add(tabPage3);
+            Pages.Controls.Add(tabPage5);
             Pages.Controls.Add(tabPage4);
             Pages.Dock = DockStyle.Fill;
             Pages.Location = new Point(0, 0);
@@ -320,6 +327,76 @@
             textBox4.TabStop = false;
             textBox4.Text = "1. Move joystick up as far as blade will go\r\n2. Tap on button below\r\n";
             // 
+            // tabPage5
+            // 
+            tabPage5.BackColor = SystemColors.Control;
+            tabPage5.Controls.Add(Height4);
+            tabPage5.Controls.Add(MeasureStatus);
+            tabPage5.Controls.Add(MeasureBtn);
+            tabPage5.Controls.Add(MeasureInstructions);
+            tabPage5.Location = new Point(4, 24);
+            tabPage5.Name = "tabPage5";
+            tabPage5.Padding = new Padding(3);
+            tabPage5.Size = new Size(792, 434);
+            tabPage5.TabIndex = 4;
+            tabPage5.Text = "tabPage5";
+            // 
+            // Height4
+            // 
+            Height4.BackColor = SystemColors.Control;
+            Height4.BorderStyle = BorderStyle.None;
+            Height4.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            Height4.Location = new Point(267, 201);
+            Height4.Name = "Height4";
+            Height4.ReadOnly = true;
+            Height4.Size = new Size(83, 29);
+            Height4.TabIndex = 26;
+            Height4.TabStop = false;
+            Height4.Text = "0 mm";
+            // 
+            // MeasureStatus
+            // 
+            MeasureStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            MeasureStatus.BackColor = SystemColors.Control;
+            MeasureStatus.BorderStyle = BorderStyle.None;
+            MeasureStatus.Font = new Font("Segoe UI", 16F);
+            MeasureStatus.Location = new Point(6, 255);
+            MeasureStatus.Multiline = true;
+            MeasureStatus.Name = "MeasureStatus";
+            MeasureStatus.ReadOnly = true;
+            MeasureStatus.Size = new Size(780, 100);
+            MeasureStatus.TabIndex = 24;
+            MeasureStatus.TabStop = false;
+            MeasureStatus.Text = "";
+            // 
+            // MeasureBtn
+            // 
+            MeasureBtn.Font = new Font("Segoe UI", 18F);
+            MeasureBtn.Image = Properties.Resources.height_48px;
+            MeasureBtn.ImageAlign = ContentAlignment.MiddleLeft;
+            MeasureBtn.Location = new Point(33, 185);
+            MeasureBtn.Name = "MeasureBtn";
+            MeasureBtn.Size = new Size(228, 60);
+            MeasureBtn.TabIndex = 23;
+            MeasureBtn.Text = "Start";
+            MeasureBtn.UseVisualStyleBackColor = true;
+            MeasureBtn.Click += MeasureBtn_Click;
+            // 
+            // MeasureInstructions
+            // 
+            MeasureInstructions.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            MeasureInstructions.BackColor = SystemColors.Control;
+            MeasureInstructions.BorderStyle = BorderStyle.None;
+            MeasureInstructions.Font = new Font("Segoe UI", 16F);
+            MeasureInstructions.Location = new Point(6, 9);
+            MeasureInstructions.Multiline = true;
+            MeasureInstructions.Name = "MeasureInstructions";
+            MeasureInstructions.ReadOnly = true;
+            MeasureInstructions.Size = new Size(780, 170);
+            MeasureInstructions.TabIndex = 19;
+            MeasureInstructions.TabStop = false;
+            MeasureInstructions.Text = "The blade will move up and down by itself for about a minute\r\n1. Park the tractor with the hydraulics on and the engine at working speed\r\n2. Keep everyone away from the scraper\r\n3. Tap on button below. Tap it again or move the joystick to stop\r\n4. Tap on Next when it is done";
+            // 
             // tabPage4
             // 
             tabPage4.BackColor = SystemColors.Control;
@@ -407,6 +484,8 @@
             tabPage3.ResumeLayout(false);
             tabPage3.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox3).EndInit();
+            tabPage5.ResumeLayout(false);
+            tabPage5.PerformLayout();
             tabPage4.ResumeLayout(false);
             tabPage4.PerformLayout();
             panel1.ResumeLayout(false);
@@ -431,6 +510,11 @@
         private PictureBox pictureBox2;
         private Button CaptureMinBtn;
         private TabPage tabPage4;
+        private TabPage tabPage5;
+        private TextBox Height4;
+        private TextBox MeasureStatus;
+        private TextBox MeasureInstructions;
+        private Button MeasureBtn;
         private Button ReturnBtn;
         private TextBox ResultMsg;
         private TextBox textBox4;

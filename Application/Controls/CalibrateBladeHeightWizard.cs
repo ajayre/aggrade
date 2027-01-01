@@ -1,4 +1,5 @@
-﻿using AgGrade.Data;
+﻿using AgGrade.Controller;
+using AgGrade.Data;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -6,6 +7,7 @@ using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -16,6 +18,10 @@ namespace AgGrade.Controls
         private bool ZeroPositionValid = false;
         private bool MinPositionValid = false;
         private bool MaxPositionValid = false;
+
+        // used to stop measuring the movement, null if it isn't being measured
+        private CancellationTokenSource? Measuring = null;
+        private bool IsMovementMeasured = false;
 
         public enum Blades
         {
@@ -46,6 +52,9 @@ namespace AgGrade.Controls
         /// <param name="e"></param>
         private void Pages_SelectedIndexChanged(object sender, EventArgs e)
         {
+            // leaving the page stops the blade
+            Measuring?.Cancel();
+
             switch (Pages.SelectedIndex)
             {
                 // completed first page, validate inputs
@@ -53,23 +62,18 @@ namespace AgGrade.Controls
                     ValidateStatusAndSettings();
                     break;
 
-                // completed second page, perform calculation
-                case 2:
-                    if (ZeroPositionValid)
+                // finished, keep the results
+                case 4:
+                    if (CurrentEquipmentSettings != null)
                     {
-                        if (CurrentEquipmentSettings != null)
-                        {
-                            //CurrentEquipmentSettings.TractorAntennaForwardOffsetMm = (int)Offset.Y;
-                        }
-                        else
-                        {
-                            ErrorMessage.Text = ResultMsg.Text = "Failed to store result";
-                            ErrorMessage.Visible = true;
-                        }
+                        CurrentEquipmentSettings.Save();
+                        ResultMsg.Text = IsMovementMeasured ? "Heights and blade movement saved" : "Heights saved. Blade movement was not measured";
+                        if (!ZeroPositionValid) ResultMsg.Text += ". Ground level was not captured";
                     }
                     else
                     {
-                        ResultMsg.Text = "Failed to perform measurements";
+                        ErrorMessage.Text = ResultMsg.Text = "Failed to store result";
+                        ErrorMessage.Visible = true;
                     }
                     break;
             }
@@ -136,6 +140,7 @@ namespace AgGrade.Controls
             CaptureZeroBtn.Enabled = CanExecute;
             CaptureMaxBtn.Enabled = CanExecute;
             CaptureMinBtn.Enabled = CanExecute;
+            MeasureBtn.Enabled = CanExecute;
         }
 
         /// <summary>
@@ -150,6 +155,7 @@ namespace AgGrade.Controls
             Height1.ForeColor = UiTheme.MapText(PanColor);
             Height2.ForeColor = UiTheme.MapText(PanColor);
             Height3.ForeColor = UiTheme.MapText(PanColor);
+            Height4.ForeColor = UiTheme.MapText(PanColor);
         }
 
         /// <summary>
@@ -157,6 +163,7 @@ namespace AgGrade.Controls
         /// </summary>
         public override void Deactivated()
         {
+            Measuring?.Cancel();
             RefreshTimer.Stop();
         }
 
@@ -217,6 +224,76 @@ namespace AgGrade.Controls
         }
 
         /// <summary>
+        /// Called when user taps on the button to start or stop measuring the movement of the blade
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private async void MeasureBtn_Click(object sender, EventArgs e)
+        {
+            if (Measuring != null)
+            {
+                Measuring.Cancel();
+                return;
+            }
+
+            if ((CurrentEquipmentStatus == null) || (CurrentEquipmentSettings == null) || (Controller == null) || (BladeCtrl == null)) return;
+
+            bool IsFront = Blade == Blades.Front;
+            EquipmentSettings Settings = CurrentEquipmentSettings;
+            BladeCalibrator Calibrator = new BladeCalibrator(BladeCtrl, Controller, CurrentEquipmentStatus, Settings, IsFront);
+            Calibrator.OnProgress += ShowMeasureProgress;
+
+            Measuring = new CancellationTokenSource();
+            CancellationToken Cancel = Measuring.Token;
+            MeasureBtn.Text = "Stop";
+
+            try
+            {
+                BladeConfiguration Result = await Task.Run(() => Calibrator.Run(Cancel));
+
+                if (IsFront) Settings.FrontBlade = Result; else Settings.RearBlade = Result;
+                Settings.Save();
+                BladeCtrl.SetEquipmentSettings(Settings);
+
+                IsMovementMeasured = true;
+                MeasureBtn.BackColor = Color.FromArgb(0x36, 0x7C, 0x2B);
+                MeasureBtn.ForeColor = Color.White;
+                MeasureStatus.Text = $"Done\r\n" +
+                    $"Down: signal {Result.PWMMinDown}, starts after {Result.DelayDownMs / 1000.0:0.00} s, {Result.SpeedDownMmS} to {Result.FullSpeedDownMmS} mm/s\r\n" +
+                    $"Up: signal {Result.PWMMinUp}, starts after {Result.DelayUpMs / 1000.0:0.00} s, {Result.SpeedUpMmS} to {Result.FullSpeedUpMmS} mm/s";
+            }
+            catch (OperationCanceledException)
+            {
+                MeasureStatus.Text = "Stopped. Nothing was changed";
+            }
+            catch (Exception Ex)
+            {
+                MeasureStatus.Text = Ex.Message;
+            }
+            finally
+            {
+                Calibrator.OnProgress -= ShowMeasureProgress;
+                Measuring.Dispose();
+                Measuring = null;
+                MeasureBtn.Text = "Start";
+            }
+        }
+
+        /// <summary>
+        /// Shows what the calibration is doing
+        /// </summary>
+        /// <param name="Text">Text to show</param>
+        private void ShowMeasureProgress
+            (
+            string Text
+            )
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+
+            BeginInvoke(() => { if (Measuring != null) MeasureStatus.Text = Text; });
+        }
+
+        /// <summary>
         /// Called periodically to update the height displays
         /// </summary>
         /// <param name="sender"></param>
@@ -227,11 +304,11 @@ namespace AgGrade.Controls
             {
                 if (Blade == Blades.Front)
                 {
-                    Height1.Text = Height2.Text = Height3.Text = CurrentEquipmentStatus.FrontPan.BladeHeight.ToString() + " mm";
+                    Height1.Text = Height2.Text = Height3.Text = Height4.Text = CurrentEquipmentStatus.FrontPan.BladeHeight.ToString() + " mm";
                 }
                 else
                 {
-                    Height1.Text = Height2.Text = Height3.Text = CurrentEquipmentStatus.RearPan.BladeHeight.ToString() + " mm";
+                    Height1.Text = Height2.Text = Height3.Text = Height4.Text = CurrentEquipmentStatus.RearPan.BladeHeight.ToString() + " mm";
                 }
             }
         }

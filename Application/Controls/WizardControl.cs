@@ -16,6 +16,7 @@ namespace AgGrade.Controls
         public EquipmentStatus? CurrentEquipmentStatus = null;
         public EquipmentSettings? CurrentEquipmentSettings = null;
         public OGController? Controller = null;
+        public BladeController? BladeCtrl = null;
 
         /// <summary>
         /// Gets the top-level tab control

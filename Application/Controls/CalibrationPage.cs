@@ -31,6 +31,7 @@ namespace AgGrade.Controls
         public EquipmentStatus CurrentEquipmentStatus;
         public Field? CurrentField;
         public OGController Controller;
+        public BladeController BladeCtrl;
 
         public Color FrontPanColor = Color.Black;
         public Color RearPanColor = Color.Black;
@@ -173,6 +174,7 @@ namespace AgGrade.Controls
             Wizard.CurrentEquipmentStatus = CurrentEquipmentStatus;
             Wizard.CurrentEquipmentSettings = CurrentEquipmentSettings;
             Wizard.Controller = Controller;
+            Wizard.BladeCtrl = BladeCtrl;
             Wizard.ExitWizard += Wizard_ExitWizard;
             Content.Controls.Add(Wizard);
         }
