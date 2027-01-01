@@ -12,6 +12,7 @@ namespace AgGrade.Controller
 
         public double TrackTrueDeg;      // deg (track made good relative to true north)
         public double Speedkph;          // kph (speed over ground)
+        public DateTime? ReceivedTime = null;   // when the message arrived
 
         public double SpeedMph
         {
@@ -43,7 +44,7 @@ namespace AgGrade.Controller
             (
             )
         {
-            return new GNSSVector(this.TrackTrueDeg, this.Speedkph);
+            return new GNSSVector(this.TrackTrueDeg, this.Speedkph) { ReceivedTime = this.ReceivedTime };
         }
 
         /// <summary>
@@ -160,7 +161,7 @@ namespace AgGrade.Controller
                 }
             }
 
-            return new GNSSVector(trackTrueDeg, speedKph);
+            return new GNSSVector(trackTrueDeg, speedKph) { ReceivedTime = DateTime.Now };
         }
     }
 }

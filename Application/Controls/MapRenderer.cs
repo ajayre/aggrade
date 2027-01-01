@@ -17,6 +17,12 @@ namespace AgGrade.Controls
         /// <summary>Shortest time between the start of one frame and the start of the next</summary>
         private const int MIN_FRAME_PERIOD_MS = 50;
 
+        /// <summary>
+        /// Time to wait before drawing. Locations and headings arrive in separate messages just after each other,
+        /// a frame between them would have the new location with the old heading
+        /// </summary>
+        private const int SETTLE_TIME_MS = 15;
+
         /// <summary>Longest time to wait for a frame to be finished when closing</summary>
         private const int CLOSE_TIMEOUT_MS = 2000;
 
@@ -210,8 +216,11 @@ namespace AgGrade.Controls
                 FrameNeeded.WaitOne();
 
                 int WaitMs = SinceLastFrame.IsRunning ? MIN_FRAME_PERIOD_MS - (int)SinceLastFrame.ElapsedMilliseconds : 0;
-                if (!IsClosing && (WaitMs > 0)) Thread.Sleep(WaitMs);
+                if (!IsClosing) Thread.Sleep(Math.Max(WaitMs, SETTLE_TIME_MS));
                 if (IsClosing) return;
+
+                // everything that has arrived until now is included in this frame
+                FrameNeeded.Reset();
 
                 SinceLastFrame.Restart();
 

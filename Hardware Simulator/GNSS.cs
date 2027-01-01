@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -25,27 +26,9 @@ namespace HardwareSim
         public double Altitude;
         public RTKQuality RTKQuality;
 
+        // direction of movement
         public double TrueHeading;
         public double SpeedMPH;
-    }
-
-    internal class PathPoint
-    {
-        public double Latitude;
-        public double Longitude;
-        public double Heading;
-
-        public PathPoint
-            (
-            double Latitude,
-            double Longitude,
-            double Heading
-            )
-        {
-            this.Latitude = Latitude;
-            this.Longitude = Longitude;
-            this.Heading = Heading;
-        }
     }
 
     internal class GNSS
@@ -55,24 +38,35 @@ namespace HardwareSim
         /// </summary>
         private const int CALC_PERIOD_MS = 50;
 
-        /// <summary>
-        /// Distances between tractor and scrapers
-        /// </summary>
-        private const double TRACTOR_TO_FRONT_SCRAPER_M = 5.0;
-        private const double FRONT_SCRAPER_TO_REAR_SCRAPER_M = 5.0;
+        // number of taps to get to full lock
+        private static readonly int MaxSteeringSteps = (int)Math.Ceiling(EquipmentModel.MaxSteeringDeg / STEERING_STEP_DEG);
 
+        // change in steering angle for each tap on a steering button. The steering goes back by one tap every half second
+        private const double STEERING_STEP_DEG = 2.5;
         private const int STEERING_DAMPENING = 1;
 
-        // the distance moved in meters at one MPH in the calc period
-        /*
-            1 mile = 1,609.34 meters
-            1 hour = 3,600 seconds
-            1 MPH = 1,609.34 m ÷ 3,600 s ≈ 0.447 m/s
-            Distance in 50ms:
-            50 ms = 0.05 seconds
-            Distance = 0.447 m/s × 0.05 s ≈ 0.0224 meters (about 2.24 centimeters)
-        */
-        private const double DIST_M_PER_MPH_PER_CALC_PERIOD = 0.0224;
+        // how fast the front wheels can turn
+        private const double STEERING_RATE_DEG_S = 20.0;
+
+        // steering angle for each degree that is left of a turn when steering by itself, to straighten up at the end
+        private const double AUTO_STEER_GAIN = 0.6;
+
+        // a turn of this much or more is made as tight as possible, smaller turns are wider and faster
+        private const double TIGHTEST_TURN_DEG = 90.0;
+
+        // finished turning when the heading is this close
+        private const double TURN_DONE_DEG = 1.0;
+
+        // speed in the tightest turn. Between this and driving straight the speed changes linearly with the steering angle
+        private const double TIGHTEST_TURN_MPH = 4.0;
+
+        private const double ACCELERATION_MPH_S = 1.75;
+        private const double BRAKING_MPH_S = 5.0;
+
+        private const double MPH_TO_MPS = 0.44704;
+
+        // longest time to move for in one go, if the computer stops for longer then so does the tractor
+        private const double MAX_STEP_S = 0.5;
 
         public GNSSData TractorGNSS = new GNSSData();
         public GNSSData FrontGNSS = new GNSSData();
@@ -95,9 +89,21 @@ namespace HardwareSim
         private int TurnHeadingChange;
         private int StraightenSteeringCounter;
 
-        private List<PathPoint> TractorPath = new List<PathPoint> ();
-        private int FrontScraperPathPointIndex;
-        private int RearScraperPathPointIndex;
+        private readonly EquipmentModel Equipment = new EquipmentModel();
+        private readonly Stopwatch MoveTimer = new Stopwatch();
+        private readonly object MoveLock = new object();
+
+        // speed the driver wants when driving straight
+        private double StraightSpeedMPH = 0;
+        // angle of the front wheels, positive is right
+        private double SteeringDeg = 0;
+        // heading to steer to by itself or null if using the buttons
+        private double? AutoHeadingDeg = null;
+        // steering angle for the turn that is being made by itself
+        private double AutoTurnSteeringDeg = 0;
+
+        // time that the locations are for
+        private DateTime MoveTime = DateTime.UtcNow;
 
         public GNSS
             (
@@ -149,7 +155,7 @@ namespace HardwareSim
 
             TurnHeadingChange = 0;
 
-            TractorPath.Clear();
+            MoveTimer.Start();
         }
 
         /// <summary>
@@ -159,10 +165,7 @@ namespace HardwareSim
         /// <param name="e"></param>
         private void CalcTimer_Tick(object? sender, EventArgs e)
         {
-            if (TractorGNSS.SpeedMPH != 0)
-            {
-                GetNewLocation();
-            }
+            Move();
         }
 
         private void IMUUpdateTimer_Tick(object? sender, EventArgs e)
@@ -174,6 +177,9 @@ namespace HardwareSim
 
         private void GNSSUpdateTimer_Tick(object? sender, EventArgs e)
         {
+            // send where everything is now, not where it was when the other timer last ran
+            Move();
+
             OnNewTractorFix?.Invoke(GetNMEAGNGGAString(TractorGNSS));
             OnNewTractorFix?.Invoke(GetNMEAGNVTGString(TractorGNSS));
 
@@ -185,80 +191,140 @@ namespace HardwareSim
         }
 
         /// <summary>
-        /// Calculate new equipment locations based on current speed and heading of tractor
-        /// Called once per second
+        /// Moves the tractor and scrapers by the time since the last call.
+        /// Uses the real time because the timers are not accurate
         /// </summary>
-        private void GetNewLocation
+        private void Move
             (
             )
         {
-            // how far have we travelled since the last call?
-            double MetersPerSec = (TractorGNSS.SpeedMPH * 0.44704) * CALC_PERIOD_MS / 1000.0;
+            lock (MoveLock)
+            {
+                double Seconds = Math.Min(MoveTimer.Elapsed.TotalSeconds, MAX_STEP_S);
+                MoveTimer.Restart();
+                MoveTime = DateTime.UtcNow;
 
-            double StartLat = TractorGNSS.Latitude;
-            double StartLon = TractorGNSS.Longitude;
+                // turn the front wheels
+                double WantedDeg = TurnHeadingChange * STEERING_STEP_DEG;
+                if (AutoHeadingDeg != null)
+                {
+                    double ErrorDeg = Math.IEEERemainder(AutoHeadingDeg.Value - Equipment.Tractor.HeadingDeg, 360.0);
+                    if (Math.Abs(ErrorDeg) <= TURN_DONE_DEG) AutoTurnSteeringDeg = 0;
+                    double LimitDeg = Math.Max(AutoTurnSteeringDeg, TURN_DONE_DEG);
+                    WantedDeg = Math.Clamp(ErrorDeg * AUTO_STEER_GAIN, -LimitDeg, LimitDeg);
+                }
+                WantedDeg = Math.Clamp(WantedDeg, -EquipmentModel.MaxSteeringDeg, EquipmentModel.MaxSteeringDeg);
 
-            // move the tractor forwards along the current heading
+                // slow down for the turn and stay at that speed until it is finished
+                double TurnSpeedMPH = GetTurnSpeedMPH(StraightSpeedMPH, Math.Max(Math.Max(Math.Abs(SteeringDeg), Math.Abs(WantedDeg)), AutoTurnSteeringDeg));
+                double RateMPHS = (TurnSpeedMPH > TractorGNSS.SpeedMPH) ? ACCELERATION_MPH_S : BRAKING_MPH_S;
+                TractorGNSS.SpeedMPH = MoveTowards(TractorGNSS.SpeedMPH, TurnSpeedMPH, RateMPHS * Seconds);
+
+                // don't steer harder than the speed allows, so it slows down before it turns
+                double AllowedDeg = GetAllowedSteeringDeg(StraightSpeedMPH, TractorGNSS.SpeedMPH);
+                SteeringDeg = MoveTowards(SteeringDeg, Math.Clamp(WantedDeg, -AllowedDeg, AllowedDeg), STEERING_RATE_DEG_S * Seconds);
+
+                Equipment.Move(TractorGNSS.SpeedMPH * MPH_TO_MPS, SteeringDeg, Seconds);
+
+                double Lat = TractorGNSS.Latitude;
+                double Lon = TractorGNSS.Longitude;
+                OffsetLocation(ref Lat, ref Lon, Equipment.MovedEastM, Equipment.MovedNorthM);
+                TractorGNSS.Latitude = Lat;
+                TractorGNSS.Longitude = Lon;
+                TractorGNSS.TrueHeading = Equipment.Tractor.CourseDeg;
+
+                UpdateScraper(FrontGNSS, Equipment.Front);
+                UpdateScraper(RearGNSS, Equipment.Rear);
+            }
+        }
+
+        /// <summary>
+        /// Gets the speed to drive at in a turn
+        /// </summary>
+        /// <param name="StraightMPH">Speed when driving straight</param>
+        /// <param name="SteeringDeg">Angle of the front wheels</param>
+        /// <returns>Speed in MPH</returns>
+        private static double GetTurnSpeedMPH
+            (
+            double StraightMPH,
+            double SteeringDeg
+            )
+        {
+            if (StraightMPH <= TIGHTEST_TURN_MPH) return StraightMPH;
+
+            return StraightMPH - ((StraightMPH - TIGHTEST_TURN_MPH) * Math.Min(1, SteeringDeg / EquipmentModel.MaxSteeringDeg));
+        }
+
+        /// <summary>
+        /// Gets the hardest that the tractor can steer at a speed, the opposite of GetTurnSpeedMPH
+        /// </summary>
+        /// <param name="StraightMPH">Speed when driving straight</param>
+        /// <param name="SpeedMPH">Current speed</param>
+        /// <returns>Largest angle of the front wheels</returns>
+        private static double GetAllowedSteeringDeg
+            (
+            double StraightMPH,
+            double SpeedMPH
+            )
+        {
+            if (SpeedMPH <= TIGHTEST_TURN_MPH) return EquipmentModel.MaxSteeringDeg;
+            if (SpeedMPH >= StraightMPH) return 0;
+
+            return EquipmentModel.MaxSteeringDeg * (StraightMPH - SpeedMPH) / (StraightMPH - TIGHTEST_TURN_MPH);
+        }
+
+        /// <summary>
+        /// Updates the location and movement of a scraper
+        /// </summary>
+        /// <param name="Data">Data to update</param>
+        /// <param name="Body">Scraper in the model</param>
+        private void UpdateScraper
+            (
+            GNSSData Data,
+            EquipmentModel.Body Body
+            )
+        {
             double Lat = TractorGNSS.Latitude;
             double Lon = TractorGNSS.Longitude;
-            Haversine.MoveDistanceBearing(ref Lat, ref Lon, TractorGNSS.TrueHeading, MetersPerSec);
-            TractorGNSS.Latitude = Lat;
-            TractorGNSS.Longitude = Lon;
+            OffsetLocation(ref Lat, ref Lon, Body.EastM, Body.NorthM);
+            Data.Latitude = Lat;
+            Data.Longitude = Lon;
+            Data.Altitude = TractorGNSS.Altitude;
+            Data.RTKQuality = TractorGNSS.RTKQuality;
+            Data.TrueHeading = Body.CourseDeg;
+            Data.SpeedMPH = Body.SpeedMps / MPH_TO_MPS;
+        }
 
-            // update path, adding in intermediate points (the faster tractor goes the more points to add)
-            // ending with the current tractor location
-            // at 1MPH we only add the current tractor location
-            /*
-                INITIAL:
-                R         F         T
-                0 1 2 3 4 5 6 7 8 9 10
+        /// <summary>
+        /// Moves a location by a short distance, on the WGS84 ellipsoid
+        /// </summary>
+        /// <param name="Lat">Latitude in degrees</param>
+        /// <param name="Lon">Longitude in degrees</param>
+        /// <param name="EastM">Distance east in meters</param>
+        /// <param name="NorthM">Distance north in meters</param>
+        private static void OffsetLocation
+            (
+            ref double Lat,
+            ref double Lon,
+            double EastM,
+            double NorthM
+            )
+        {
+            const double RADIUS_M = 6378137.0;
+            const double ECCENTRICITY_SQUARED = 0.00669437999014;
 
-                1 MPH:
-                0 1 2 3 4 5 6 7 8 9 10 11
-                  1 2 3 4 5 6 7 8 9 10 11
-                  0 1 2 3 4 5 6 7 8 9  10
-                  R         F          T
-  
-                2 MPH:
-                0 1 2 3 4 5 6 7 8 9 10 11 12
-                    2 3 4 5 6 7 8 9 10 11 12
-	                0 1 2 3 4 5 6 7 8  9  10
-	                R         F           T
+            double LatRad = Lat * Math.PI / 180.0;
+            double W = Math.Sqrt(1 - ECCENTRICITY_SQUARED * Math.Sin(LatRad) * Math.Sin(LatRad));
+            double EastRadiusM = RADIUS_M / W;
+            double NorthRadiusM = RADIUS_M * (1 - ECCENTRICITY_SQUARED) / (W * W * W);
 
-                4 MPH:
-                0 1 2 3 4 5 6 7 8 9 10 11 12 13 14
-                        4 5 6 7 8 9 10 11 12 13 14
-                        0 1 2 3 4 5 6  7  8  9  10
-		                R         F             T
-            */
-            int PointsAdded = 0;
-            for (double m = (DIST_M_PER_MPH_PER_CALC_PERIOD * TractorGNSS.SpeedMPH) - DIST_M_PER_MPH_PER_CALC_PERIOD; m >= 0; m -= DIST_M_PER_MPH_PER_CALC_PERIOD)
-            {
-                Lat = TractorGNSS.Latitude;
-                Lon = TractorGNSS.Longitude;
-                Haversine.MoveDistanceBearing(ref Lat, ref Lon, TractorGNSS.TrueHeading, -m);
-                TractorPath.Add(new PathPoint(Lat, Lon, TractorGNSS.TrueHeading));
-                PointsAdded++;
-            }
-            // remove oldest points on path so overall number of points stays the same (= same path length)
-            for (int p = 0; p < PointsAdded; p++)
-            {
-                TractorPath.RemoveAt(0);
-            }
+            Lat += NorthM / NorthRadiusM * 180.0 / Math.PI;
+            Lon += EastM / (EastRadiusM * Math.Cos(LatRad)) * 180.0 / Math.PI;
+        }
 
-            // update front location
-            FrontGNSS.Latitude = TractorPath[FrontScraperPathPointIndex].Latitude;
-            FrontGNSS.Longitude = TractorPath[FrontScraperPathPointIndex].Longitude;
-            FrontGNSS.TrueHeading = TractorPath[FrontScraperPathPointIndex].Heading;
-            FrontGNSS.Altitude = TractorGNSS.Altitude;
-            FrontGNSS.RTKQuality = TractorGNSS.RTKQuality;
-
-            // update rear location
-            RearGNSS.Latitude = TractorPath[RearScraperPathPointIndex].Latitude;
-            RearGNSS.Longitude = TractorPath[RearScraperPathPointIndex].Longitude;
-            RearGNSS.TrueHeading = TractorPath[RearScraperPathPointIndex].Heading;
-            RearGNSS.Altitude = TractorGNSS.Altitude;
-            RearGNSS.RTKQuality = TractorGNSS.RTKQuality;
+        private static double MoveTowards(double Current, double Target, double MaxChange)
+        {
+            return Current + Math.Clamp(Target - Current, -MaxChange, MaxChange);
         }
 
         public void SetTractorLocation
@@ -270,77 +336,22 @@ namespace HardwareSim
             bool CalcScraperInitialLocations
             )
         {
-            this.TractorGNSS.Latitude = Latitude;
-            this.TractorGNSS.Longitude = Longitude;
-            this.TractorGNSS.Altitude = Altitude;
-            this.TractorGNSS.RTKQuality = RTKQuality;
-
-            if (CalcScraperInitialLocations)
+            lock (MoveLock)
             {
-                double Lat = Latitude;
-                double Lon = Longitude;
-                Haversine.MoveDistanceBearing(ref Lat, ref Lon, 0, -TRACTOR_TO_FRONT_SCRAPER_M);
-                FrontGNSS.Latitude = Lat;
-                FrontGNSS.Longitude = Lon;
-                FrontGNSS.Altitude = Altitude;
-                FrontGNSS.RTKQuality = RTKQuality;
+                this.TractorGNSS.Latitude = Latitude;
+                this.TractorGNSS.Longitude = Longitude;
+                this.TractorGNSS.Altitude = Altitude;
+                this.TractorGNSS.RTKQuality = RTKQuality;
 
-                Haversine.MoveDistanceBearing(ref Lat, ref Lon, 0, -FRONT_SCRAPER_TO_REAR_SCRAPER_M);
-                RearGNSS.Latitude = Lat;
-                RearGNSS.Longitude = Lon;
-                RearGNSS.Altitude = Altitude;
-                RearGNSS.RTKQuality = RTKQuality;
-
-                // create path from tractor to rear scraper
-                // the number of points in the path represents the total distance from tractor to rear scraper
-                TractorPath.Clear();
-                Lat = Latitude;
-                Lon = Longitude;
-                for (double m = TRACTOR_TO_FRONT_SCRAPER_M + FRONT_SCRAPER_TO_REAR_SCRAPER_M; m >= 0; m -= DIST_M_PER_MPH_PER_CALC_PERIOD)
+                if (CalcScraperInitialLocations)
                 {
-                    Lat = Latitude;
-                    Lon = Longitude;
-
-                    // if in the approximate middle of the path then this is where the front scraper is located
-                    if ((m >= TRACTOR_TO_FRONT_SCRAPER_M - 0.1) && (m <= TRACTOR_TO_FRONT_SCRAPER_M + 0.1))
-                    {
-                        FrontScraperPathPointIndex = TractorPath.Count;
-                    }
-
-                    Haversine.MoveDistanceBearing(ref Lat, ref Lon, 0, -m);
-                    TractorPath.Add(new PathPoint(Lat, Lon, 0));
+                    // straight behind the tractor
+                    Equipment.Straighten(Equipment.Tractor.HeadingDeg);
                 }
-                // always at the end of the path
-                RearScraperPathPointIndex = 0;
+
+                UpdateScraper(FrontGNSS, Equipment.Front);
+                UpdateScraper(RearGNSS, Equipment.Rear);
             }
-        }
-
-        public void SetFrontLocation
-            (
-            double Latitude,
-            double Longitude,
-            double Altitude,
-            RTKQuality RTKQuality
-            )
-        {
-            this.FrontGNSS.Latitude = Latitude;
-            this.FrontGNSS.Longitude = Longitude;
-            this.FrontGNSS.Altitude = Altitude;
-            this.FrontGNSS.RTKQuality = RTKQuality;
-        }
-
-        public void SetRearLocation
-            (
-            double Latitude,
-            double Longitude,
-            double Altitude,
-            RTKQuality RTKQuality
-            )
-        {
-            this.RearGNSS.Latitude = Latitude;
-            this.RearGNSS.Longitude = Longitude;
-            this.RearGNSS.Altitude = Altitude;
-            this.RearGNSS.RTKQuality = RTKQuality;
         }
 
         /// <summary>
@@ -401,9 +412,8 @@ namespace HardwareSim
             GNSSData Data
             )
         {
-            // Get current UTC time in HHMMSS.SS format
-            DateTime utcNow = DateTime.UtcNow;
-            string timeString = utcNow.ToString("HHmmss.ff");
+            // UTC time of the location in HHMMSS.SSS format, the same for the tractor and both scrapers
+            string timeString = MoveTime.ToString("HHmmss.fff", System.Globalization.CultureInfo.InvariantCulture);
 
             // Convert latitude from decimal degrees to DDMM.MMMMMM format
             double absLat = Math.Abs(Data.Latitude);
@@ -480,28 +490,49 @@ namespace HardwareSim
             (
             )
         {
-            // all equipment moves at the same speed
-            TractorGNSS.SpeedMPH += 1;
-            FrontGNSS.SpeedMPH += 1;
-            RearGNSS.SpeedMPH += 1;
+            StraightSpeedMPH += 1;
         }
 
         public void DecreaseSpeed
             (
             )
         {
-            if (TractorGNSS.SpeedMPH > 0)
+            StraightSpeedMPH = Math.Max(0, StraightSpeedMPH - 1);
+        }
+
+        /// <summary>
+        /// Steers to a heading by itself until StopAutoSteer is called
+        /// </summary>
+        /// <param name="HeadingDeg">Heading in degrees</param>
+        /// <param name="SpeedMPH">Speed when driving straight, it goes slower in turns</param>
+        public void AutoSteer
+            (
+            double HeadingDeg,
+            double SpeedMPH
+            )
+        {
+            // the size of the turn decides how tight it is, and so how fast
+            if (HeadingDeg != AutoHeadingDeg)
             {
-                // all equipment moves at the same speed
-                TractorGNSS.SpeedMPH -= 1;
-                if (TractorGNSS.SpeedMPH < 0) TractorGNSS.SpeedMPH = 0;
-
-                FrontGNSS.SpeedMPH -= 1;
-                if (FrontGNSS.SpeedMPH < 0) FrontGNSS.SpeedMPH = 0;
-
-                RearGNSS.SpeedMPH -= 1;
-                if (RearGNSS.SpeedMPH < 0) RearGNSS.SpeedMPH = 0;
+                double TurnDeg = Math.Abs(Math.IEEERemainder(HeadingDeg - Equipment.Tractor.HeadingDeg, 360.0));
+                AutoTurnSteeringDeg = EquipmentModel.MaxSteeringDeg * Math.Min(1, TurnDeg / TIGHTEST_TURN_DEG);
             }
+
+            AutoHeadingDeg = HeadingDeg;
+            StraightSpeedMPH = SpeedMPH;
+        }
+
+        /// <summary>
+        /// Goes back to using the buttons, straight on at the current speed
+        /// </summary>
+        public void StopAutoSteer
+            (
+            )
+        {
+            AutoHeadingDeg = null;
+            AutoTurnSteeringDeg = 0;
+            TurnHeadingChange = 0;
+            StraightSpeedMPH = Math.Round(TractorGNSS.SpeedMPH);
         }
 
         public void TurnLeft
@@ -514,7 +545,7 @@ namespace HardwareSim
             }
             else
             {
-                TurnHeadingChange -= 1;
+                TurnHeadingChange = Math.Max(TurnHeadingChange - 1, -MaxSteeringSteps);
             }
             StraightenSteeringCounter = STEERING_DAMPENING;
         }
@@ -529,22 +560,17 @@ namespace HardwareSim
             }
             else
             {
-                TurnHeadingChange += 1;
+                TurnHeadingChange = Math.Min(TurnHeadingChange + 1, MaxSteeringSteps);
             }
             StraightenSteeringCounter = STEERING_DAMPENING;
         }
 
         private void TurnTimer_Tick(object? sender, EventArgs e)
         {
-            // turn tractor - we will work out how the front and rear scrapers turn based on this
-            TractorGNSS.TrueHeading += TurnHeadingChange;
-            if (TractorGNSS.TrueHeading < 0) TractorGNSS.TrueHeading += 360;
-            if (TractorGNSS.TrueHeading > 360) TractorGNSS.TrueHeading -= 360;
-
             if (--StraightenSteeringCounter == 0)
             {
                 if (TurnHeadingChange > 0) TurnHeadingChange -= 1;
-                if (TurnHeadingChange < 0) TurnHeadingChange += 1;
+                else if (TurnHeadingChange < 0) TurnHeadingChange += 1;
 
                 StraightenSteeringCounter = STEERING_DAMPENING;
             }

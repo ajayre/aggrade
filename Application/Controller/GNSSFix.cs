@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -26,6 +27,35 @@ namespace AgGrade.Controller
         public GNSSVector Vector;
         public RTKStatus RTK;    // RTK type: None, Fix, or Float
         public DateTime? LastFixTime;
+
+        /// <summary>
+        /// UTC time of day that the receiver measured this location, or null if it didn't say.
+        /// All receivers use the same time, so this can be used to compare locations from different receivers
+        /// </summary>
+        public TimeSpan? MeasuredTime;
+
+        /// <summary>
+        /// A location and heading that arrive this close together were measured at the same time
+        /// </summary>
+        private const double SAME_TIME_MS = 50;
+
+        /// <summary>
+        /// True if the heading and speed belong to this location. They arrive in separate messages, so for a moment
+        /// there is a new location with an old heading
+        /// </summary>
+        public bool IsVectorCurrent
+        {
+            get
+            {
+                return (LastFixTime != null) && (Vector.ReceivedTime != null) &&
+                       (Math.Abs((Vector.ReceivedTime.Value - LastFixTime.Value).TotalMilliseconds) < SAME_TIME_MS);
+            }
+        }
+
+        /// <summary>
+        /// Locations further apart in time than this are not moved by MoveToTimeOf
+        /// </summary>
+        private const double MAX_MOVE_TIME_S = 0.5;
 
         /// <summary>
         /// Returns true if RTKType is Fix, false otherwise.
@@ -87,6 +117,7 @@ namespace AgGrade.Controller
             Clone.Vector = this.Vector.Clone();
             Clone.RTK = this.RTK;
             Clone.LastFixTime = this.LastFixTime;
+            Clone.MeasuredTime = this.MeasuredTime;
 
             return Clone;
         }
@@ -232,7 +263,50 @@ namespace AgGrade.Controller
             }
 
             // GNGGA doesn't contain heading or speed, so they remain 0
-            return new GNSSFix(longitude, latitude, altitude, new GNSSVector(), rtkType);
+            GNSSFix Fix = new GNSSFix(longitude, latitude, altitude, new GNSSVector(), rtkType);
+            Fix.MeasuredTime = ParseTime(fields[1]);
+            return Fix;
+        }
+
+        /// <summary>
+        /// Parses a time from NMEA format (HHMMSS.SSS)
+        /// </summary>
+        /// <returns>Time of day or null if it is missing or malformed</returns>
+        private static TimeSpan? ParseTime(string timeString)
+        {
+            if (!double.TryParse(timeString, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double timeValue)) return null;
+
+            int hours = (int)(timeValue / 10000);
+            int minutes = (int)(timeValue / 100) % 100;
+            double seconds = timeValue - (hours * 10000) - (minutes * 100);
+            if ((hours > 23) || (minutes > 59) || (seconds >= 61)) return null;
+
+            return TimeSpan.FromSeconds((hours * 3600) + (minutes * 60) + seconds);
+        }
+
+        /// <summary>
+        /// Gets where this equipment was, or will be, when another fix was measured.
+        /// Receivers report at different times, and at 10 MPH equipment moves nearly half a meter between fixes
+        /// </summary>
+        /// <param name="Other">Fix to match the time of</param>
+        /// <returns>Fix moved along its track, or this fix if the time is unknown or too different</returns>
+        public GNSSFix MoveToTimeOf
+            (
+            GNSSFix Other
+            )
+        {
+            if ((MeasuredTime == null) || (Other.MeasuredTime == null)) return this;
+
+            double Seconds = (Other.MeasuredTime.Value - MeasuredTime.Value).TotalSeconds;
+            // one is before midnight and the other is after
+            if (Seconds > 43200) Seconds -= 86400;
+            if (Seconds < -43200) Seconds += 86400;
+            if ((Seconds == 0) || (Math.Abs(Seconds) > MAX_MOVE_TIME_S)) return this;
+
+            GNSSFix Moved = Clone();
+            Haversine.MoveDistanceBearing(ref Moved.Latitude, ref Moved.Longitude, Vector.TrackTrueDeg, Vector.Speedkph / 3.6 * Seconds);
+            Moved.MeasuredTime = Other.MeasuredTime;
+            return Moved;
         }
 
         /// <summary>

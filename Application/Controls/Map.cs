@@ -38,6 +38,11 @@ namespace AgGrade.Controls
         private MapRenderer Renderer;
 
         // the drawing thread reads everything that is shown on the map, so objects are replaced instead of changed
+        /// <summary>
+        /// Use locations without a matching heading if nothing better has arrived for this long
+        /// </summary>
+        private const int MAX_HEADING_WAIT_MS = 250;
+
         private volatile GNSSFix TractorFix;
         private volatile GNSSFix FrontScraperFix;
         private volatile GNSSFix RearScraperFix;
@@ -287,6 +292,25 @@ namespace AgGrade.Controls
         }
 
         /// <summary>
+        /// Checks if a fix should be used for the map. A new location with an old heading makes the scrapers jump
+        /// sideways in a turn, so wait for the heading unless it isn't coming
+        /// </summary>
+        /// <param name="Fix">New fix</param>
+        /// <param name="ShownFix">Fix being used now</param>
+        /// <returns>true to use the new fix</returns>
+        private static bool ShouldShow
+            (
+            GNSSFix Fix,
+            GNSSFix ShownFix
+            )
+        {
+            if (!Fix.IsValid) return false;
+            if (Fix.IsVectorCurrent || (ShownFix.LastFixTime == null)) return true;
+
+            return (DateTime.Now - ShownFix.LastFixTime.Value).TotalMilliseconds > MAX_HEADING_WAIT_MS;
+        }
+
+        /// <summary>
         /// Sets the tractor location and heading
         /// </summary>
         /// <param name="Latitude">New latitude</param>
@@ -298,7 +322,7 @@ namespace AgGrade.Controls
             GNSSFix Fix
             )
         {
-            if (Fix.IsValid)
+            if (ShouldShow(Fix, TractorFix))
             {
                 TractorFix = Fix.Clone();
 
@@ -328,7 +352,7 @@ namespace AgGrade.Controls
             GNSSFix Fix
             )
         {
-            if (Fix.IsValid)
+            if (ShouldShow(Fix, FrontScraperFix))
             {
                 FrontScraperFix = Fix.Clone();
             }
@@ -346,7 +370,7 @@ namespace AgGrade.Controls
             GNSSFix Fix
             )
         {
-            if (Fix.IsValid)
+            if (ShouldShow(Fix, RearScraperFix))
             {
                 RearScraperFix = Fix.Clone();
             }
@@ -362,6 +386,9 @@ namespace AgGrade.Controls
         {
             if ((_CurrentEquipmentSettings == null) || (_CurrentAppSettings == null)) return null;
 
+            // show everything where it was at the same moment, or the scrapers jump around behind the tractor
+            GNSSFix SceneTractorFix = TractorFix;
+
             return new MapScene
             {
                 Width = CanvasWidth,
@@ -369,9 +396,9 @@ namespace AgGrade.Controls
                 ScaleFactor = ScaleFactor,
                 Field = CurrentField,
                 Survey = CurrentSurvey,
-                TractorFix = TractorFix,
-                FrontScraperFix = FrontScraperFix,
-                RearScraperFix = RearScraperFix,
+                TractorFix = SceneTractorFix,
+                FrontScraperFix = FrontScraperFix.MoveToTimeOf(SceneTractorFix),
+                RearScraperFix = RearScraperFix.MoveToTimeOf(SceneTractorFix),
                 EquipmentSettings = _CurrentEquipmentSettings,
                 MapType = MapType,
                 TractorStyle = TractorStyle,

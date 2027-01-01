@@ -27,12 +27,11 @@ namespace HardwareSim
         private const double DEFAULT_ALTITUDE = 0;
         private const double AUTO_DRIVE_MIN_SPEED_MPH = 1.0;
         private const double AUTO_DRIVE_MAX_SPEED_MPH = 15.0;
-        private const double AUTO_DRIVE_ACCEL_MPH_PER_SEC = 1.75;
-        private const double AUTO_DRIVE_TURN_DEG_PER_SEC = 12.0;
         private const int AUTO_DRIVE_PERIOD_MS = 100;
         private const double AUTO_DRIVE_AREA_ACRES = 40.0;
         private const double AUTO_DRIVE_EDGE_BUFFER_M = 15.0;
         private const double AUTO_DRIVE_EDGE_RECOVERY_M = 35.0;
+        private const double AUTO_DRIVE_INWARD_SPREAD_DEG = 25.0;
 
         /// <summary>Maximum rear bucket pitch angle (degrees) for simulator hyd jog.</summary>
         private const double REAR_BUCKET_MAX_PITCH_ANGLE_DEG = 40.0;
@@ -679,6 +678,7 @@ namespace HardwareSim
 
             AutoDriveEnabled = false;
             AutoDriveTimer.Stop();
+            GNSSSim.StopAutoSteer();
             AutoDriveBtn.Text = "Auto Drive";
         }
 
@@ -689,14 +689,15 @@ namespace HardwareSim
                 return;
             }
 
-            double dtSec = AUTO_DRIVE_PERIOD_MS / 1000.0;
             (double xM, double yM) = GetOffsetFromCenterMeters(GNSSSim.TractorGNSS.Latitude, GNSSSim.TractorGNSS.Longitude);
             double nearestEdgeDistanceM = AutoDriveSquareHalfSideM - Math.Max(Math.Abs(xM), Math.Abs(yM));
 
-            bool needsInwardCorrection = nearestEdgeDistanceM <= AUTO_DRIVE_EDGE_RECOVERY_M;
+            // don't change the heading again if it is already going back in, or the steering would shake
+            bool isHeadingInward = Math.Abs(ShortestHeadingDeltaDeg(ToDegrees(Math.Atan2(-xM, -yM)), AutoDriveTargetHeadingDeg)) <= AUTO_DRIVE_INWARD_SPREAD_DEG;
+            bool needsInwardCorrection = (nearestEdgeDistanceM <= AUTO_DRIVE_EDGE_RECOVERY_M) && !isHeadingInward;
             bool shouldReplan =
-                (DateTime.UtcNow >= AutoDriveNextPlanTime) ||
-                (Math.Abs(AutoDriveTargetSpeedMPH - GNSSSim.TractorGNSS.SpeedMPH) < 0.5 &&
+                ((DateTime.UtcNow >= AutoDriveNextPlanTime) && (nearestEdgeDistanceM > AUTO_DRIVE_EDGE_RECOVERY_M)) ||
+                ((nearestEdgeDistanceM > AUTO_DRIVE_EDGE_RECOVERY_M) && Math.Abs(AutoDriveTargetSpeedMPH - GNSSSim.TractorGNSS.SpeedMPH) < 0.5 &&
                  Math.Abs(ShortestHeadingDeltaDeg(GNSSSim.TractorGNSS.TrueHeading, AutoDriveTargetHeadingDeg)) < 5.0) ||
                 needsInwardCorrection;
 
@@ -705,24 +706,14 @@ namespace HardwareSim
                 ChooseNextAutoDrivePlan(xM, yM, needsInwardCorrection);
             }
 
-            double nextSpeed = MoveTowards(
-                GNSSSim.TractorGNSS.SpeedMPH,
-                AutoDriveTargetSpeedMPH,
-                AUTO_DRIVE_ACCEL_MPH_PER_SEC * dtSec);
-            SetAllVehicleSpeeds(nextSpeed);
-
-            double nextHeading = MoveTowardsHeading(
-                GNSSSim.TractorGNSS.TrueHeading,
-                AutoDriveTargetHeadingDeg,
-                AUTO_DRIVE_TURN_DEG_PER_SEC * dtSec);
-            GNSSSim.TractorGNSS.TrueHeading = nextHeading;
-
             // Emergency correction if the current point is very close to the boundary.
             if (nearestEdgeDistanceM <= AUTO_DRIVE_EDGE_BUFFER_M)
             {
-                AutoDriveTargetHeadingDeg = ComputeInwardHeading(xM, yM);
+                if (!isHeadingInward) AutoDriveTargetHeadingDeg = ComputeInwardHeading(xM, yM);
                 AutoDriveTargetSpeedMPH = Math.Min(AutoDriveTargetSpeedMPH, 6.0);
             }
+
+            GNSSSim.AutoSteer(AutoDriveTargetHeadingDeg, AutoDriveTargetSpeedMPH);
         }
 
         private void ChooseNextAutoDrivePlan(double xM, double yM, bool forceInwardHeading)
@@ -772,7 +763,7 @@ namespace HardwareSim
         private double ComputeInwardHeading(double xM, double yM)
         {
             double headingToCenter = ToDegrees(Math.Atan2(-xM, -yM));
-            double randomOffset = -25.0 + (Randomizer.NextDouble() * 50.0);
+            double randomOffset = (Randomizer.NextDouble() - 0.5) * 2 * AUTO_DRIVE_INWARD_SPREAD_DEG;
             return NormalizeHeading(headingToCenter + randomOffset);
         }
 
@@ -785,35 +776,6 @@ namespace HardwareSim
             double yM = (latitude - AutoDriveCenterLatitude) * metersPerDegLat;
             double xM = (longitude - AutoDriveCenterLongitude) * metersPerDegLon;
             return (xM, yM);
-        }
-
-        private void SetAllVehicleSpeeds(double speedMph)
-        {
-            double clampedSpeed = Clamp(speedMph, AUTO_DRIVE_MIN_SPEED_MPH, AUTO_DRIVE_MAX_SPEED_MPH);
-            GNSSSim.TractorGNSS.SpeedMPH = clampedSpeed;
-            GNSSSim.FrontGNSS.SpeedMPH = clampedSpeed;
-            GNSSSim.RearGNSS.SpeedMPH = clampedSpeed;
-        }
-
-        private static double MoveTowards(double current, double target, double maxDelta)
-        {
-            if (Math.Abs(target - current) <= maxDelta)
-            {
-                return target;
-            }
-
-            return current + Math.Sign(target - current) * maxDelta;
-        }
-
-        private static double MoveTowardsHeading(double currentDeg, double targetDeg, double maxDeltaDeg)
-        {
-            double delta = ShortestHeadingDeltaDeg(currentDeg, targetDeg);
-            if (Math.Abs(delta) <= maxDeltaDeg)
-            {
-                return NormalizeHeading(targetDeg);
-            }
-
-            return NormalizeHeading(currentDeg + Math.Sign(delta) * maxDeltaDeg);
         }
 
         private static double ShortestHeadingDeltaDeg(double currentDeg, double targetDeg)
