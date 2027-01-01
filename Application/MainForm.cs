@@ -1705,7 +1705,6 @@ namespace AgGrade
             if (Mode == PanStatus.BladeMode.AutoCutting)
             {
                 FieldUpdater.StartRearCutting();
-                GetMap()?.StartRearCutting();
             }
             else if (Mode == PanStatus.BladeMode.AutoFilling)
             {
@@ -1854,7 +1853,6 @@ namespace AgGrade
             {
                 CurrentEquipmentStatus.FrontPan.CapacityWarningOccurred = false;
                 FieldUpdater.StartFrontCutting();
-                GetMap()?.StartFrontCutting();
             }
             else if (Mode == PanStatus.BladeMode.AutoFilling)
             {

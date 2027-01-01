@@ -335,7 +335,7 @@ namespace AgGrade.Data
             // Convert input location to UTM coordinates
             UTM.UTMCoordinate Pos = UTM.FromLatLon(Latitude, Longitude);
 
-            // Convert UTM coordinates to bin grid indices using the same logic as AGDLoader
+            // Convert UTM coordinates to bin grid indices
             // The bin calculation uses: (Point.X - MinX) / BinSizeM
             int binGridX = (int)Math.Floor((Pos.Easting - FieldMinX) / BIN_SIZE_M);
             int binGridY = (int)Math.Floor((Pos.Northing - FieldMinY) / BIN_SIZE_M);
@@ -1051,7 +1051,6 @@ namespace AgGrade.Data
                 NewBin.InitialElevationM = BinState.InitialHeightM;
                 NewBin.TargetElevationM = BinState.TargetHeightM;
                 NewBin.Centroid = new Coordinate(BinState.CentroidLat, BinState.CentroidLon);
-                NewBin.HaulPath = BinState.HaulPath;
                 NewBin.Field = this;
                 Bins.Add(NewBin);
             }
@@ -1067,11 +1066,14 @@ namespace AgGrade.Data
             // set field name using folder name and version
             Name = string.Format("{0}", Path.GetFileNameWithoutExtension(DbFile));
 
-            // load in haul arrows
-            Database.HaulArrow[] HaulArrows = Db.GetHaulArrows();
-            foreach (Database.HaulArrow Arrow in HaulArrows)
+            // load in haul arrows, older fields have arrows that did not come from AgGrade Designer and are not used
+            if (Db.GetBoolData(Database.DataNames.ProducerDesigner))
             {
-                HaulDirections.Add(new HaulDirection(Arrow.Latitude, Arrow.Longitude, Arrow.Heading));
+                Database.HaulArrow[] HaulArrows = Db.GetHaulArrows();
+                foreach (Database.HaulArrow Arrow in HaulArrows)
+                {
+                    HaulDirections.Add(new HaulDirection(Arrow.Latitude, Arrow.Longitude, Arrow.Heading));
+                }
             }
 
             // load in benchmarks
@@ -1296,34 +1298,6 @@ namespace AgGrade.Data
             }
 
             return BinGrid;
-        }
-
-        /// <summary>
-        /// Creates a CSV of haul directions from a set of georeferenced images
-        /// </summary>
-        /// <param name="Folder">Folder containing images to process</param>
-        /// <param name="OutputFileName">CSV file to generate</param>
-        private void CreateHaulDirections
-            (
-            string Folder,
-            string OutputFileName
-            )
-        {
-            HaulImageProcessor Processor = new HaulImageProcessor();
-            Processor.Process(Folder, OutputFileName);
-        }
-
-        /// <summary>
-        /// Gets the haul path for a specific starting bin
-        /// </summary>
-        /// <param name="StartBin">Starting bin</param>
-        /// <returns>List of coordinates or empty list for no path</returns>
-        public List<Coordinate> GetHaulPath
-            (
-            Bin StartBin
-            )
-        {
-            return Db.GetHaulPath(StartBin);
         }
 
         /// <summary>

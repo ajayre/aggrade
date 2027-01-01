@@ -35,9 +35,6 @@
             SourceChooser = new ComboBox();
             label2 = new Label();
             ProgressOutput = new TextBox();
-            label1 = new Label();
-            HaulPaths = new ComboBox();
-            label3 = new Label();
             panel1.SuspendLayout();
             SuspendLayout();
             // 
@@ -56,7 +53,7 @@
             ImportFieldBtn.Font = new Font("Segoe UI", 18F);
             ImportFieldBtn.Image = Properties.Resources.import_48px;
             ImportFieldBtn.ImageAlign = ContentAlignment.MiddleLeft;
-            ImportFieldBtn.Location = new Point(760, 160);
+            ImportFieldBtn.Location = new Point(760, 93);
             ImportFieldBtn.Name = "ImportFieldBtn";
             ImportFieldBtn.Size = new Size(153, 60);
             ImportFieldBtn.TabIndex = 29;
@@ -111,50 +108,17 @@
             // 
             ProgressOutput.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             ProgressOutput.Font = new Font("Segoe UI", 16F);
-            ProgressOutput.Location = new Point(3, 226);
+            ProgressOutput.Location = new Point(3, 159);
             ProgressOutput.Multiline = true;
             ProgressOutput.Name = "ProgressOutput";
-            ProgressOutput.Size = new Size(910, 277);
+            ProgressOutput.Size = new Size(910, 344);
             ProgressOutput.TabIndex = 41;
-            // 
-            // label1
-            // 
-            label1.AutoSize = true;
-            label1.Font = new Font("Segoe UI", 14F);
-            label1.Location = new Point(10, 96);
-            label1.Name = "label1";
-            label1.Size = new Size(187, 25);
-            label1.TabIndex = 43;
-            label1.Text = "Generate Haul Paths:";
-            // 
-            // HaulPaths
-            // 
-            HaulPaths.DropDownStyle = ComboBoxStyle.DropDownList;
-            HaulPaths.Font = new Font("Segoe UI", 14F);
-            HaulPaths.FormattingEnabled = true;
-            HaulPaths.Items.AddRange(new object[] { "Yes", "No" });
-            HaulPaths.Location = new Point(203, 93);
-            HaulPaths.Name = "HaulPaths";
-            HaulPaths.Size = new Size(140, 33);
-            HaulPaths.TabIndex = 42;
-            // 
-            // label3
-            // 
-            label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 14F);
-            label3.Location = new Point(203, 132);
-            label3.Name = "label3";
-            label3.Size = new Size(332, 25);
-            label3.TabIndex = 44;
-            label3.Text = "Warning: this could take several hours";
+
             // 
             // ImportFieldPage
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            Controls.Add(label3);
-            Controls.Add(label1);
-            Controls.Add(HaulPaths);
             Controls.Add(ProgressOutput);
             Controls.Add(label2);
             Controls.Add(SourceChooser);
@@ -178,8 +142,5 @@
         private ComboBox SourceChooser;
         private Label label2;
         private TextBox ProgressOutput;
-        private Label label1;
-        private ComboBox HaulPaths;
-        private Label label3;
     }
 }

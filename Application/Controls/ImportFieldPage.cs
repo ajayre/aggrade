@@ -35,8 +35,6 @@ namespace AgGrade.Controls
 
             ApplyDefaultFieldValues();
             ErrorMessage.Visible = false;
-
-            HaulPaths.SelectedIndex = 0;
         }
 
         private void RunOnUiThread(Action action)
@@ -98,7 +96,7 @@ namespace AgGrade.Controls
             ImportFieldBtn.Enabled = true;
 
             var paths = new List<string>();
-            paths.AddRange(Directory.EnumerateFiles(Folder, "*.agd", SearchOption.AllDirectories));
+            paths.AddRange(Directory.EnumerateFiles(Folder, "*" + AgFieldLoader.FILE_EXTENSION, SearchOption.AllDirectories));
 
             foreach (string path in paths.OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase))
             {
@@ -152,13 +150,6 @@ namespace AgGrade.Controls
                 return;
             }
 
-            bool GenerateHaulPaths = HaulPaths.SelectedIndex == 0 ? true : false;
-
-            string? surveyDir = Path.GetDirectoryName(SurveyFile);
-            string dbPath = Path.Combine(
-                surveyDir ?? string.Empty,
-                Path.GetFileNameWithoutExtension(SurveyFile) + ".db");
-
             ProgressOutput.Clear();
             ImportFieldBtn.Enabled = false;
 
@@ -166,17 +157,9 @@ namespace AgGrade.Controls
             {
                 try
                 {
-                    string importFolder = surveyDir ?? FieldDataFolder;
-                    if (string.IsNullOrWhiteSpace(importFolder))
-                        throw new InvalidOperationException("Could not determine import folder.");
-
                     var fieldImporter = new FieldImporter(msg =>
                         RunOnUiThread(() => AppendProgressLine(msg)));
-                    fieldImporter.CreateFromAgd(
-                        importFolder,
-                        Path.GetFileName(SurveyFile),
-                        Path.GetFileName(dbPath),
-                        GenerateHaulPaths);
+                    fieldImporter.Import(SurveyFile, FieldDataFolder);
                 }
                 catch (Exception ex)
                 {

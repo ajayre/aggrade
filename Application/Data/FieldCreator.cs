@@ -7,11 +7,11 @@ namespace AgGrade.Data
 {
     /// <summary>
     /// Builds a field SQLite database from the survey in <see cref="FieldDesign.SurveyFileName"/> (.txt multiplane or .ags)
-    /// and a <see cref="FieldDesign"/>, matching <c>Field Creator/fieldcreator.py</c> schema and data keys.
+    /// and a <see cref="FieldDesign"/>, matching <c>Field Creator/fieldcreator.py</c> data keys.
     /// Existing elevations are generated over the full grid using the same MLS + warp smoothing pipeline as
     /// <c>AI Field Design/fielddesign.py</c> <c>build_all_bins</c>, so sparse surveys and dense surveys use one consistent
     /// field-surface construction path before design-plane solve / DB write.
-    /// Does not write an AGD file; HaulPaths and HaulArrows tables are left empty.
+    /// Does not write an AGD file; the HaulArrows table is left empty.
     /// Pass <see cref="Progress"/> (constructor) to receive user-facing status strings during long steps.
     /// </summary>
     public class FieldCreator
@@ -1476,8 +1476,7 @@ namespace AgGrade.Data
                     s.ZInit,
                     s.TargetZ,
                     s.CentroidLat,
-                    s.CentroidLon,
-                    0));
+                    s.CentroidLon));
             }
 
             int validBins = 0;

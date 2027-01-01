@@ -218,7 +218,6 @@ namespace AgGrade.Data
             public double TargetHeightM { get; set; }
             public double CentroidLat { get; set; }
             public double CentroidLon { get; set; }
-            public int HaulPath {  get; set; }
 
             /// <summary>Creates an empty bin state.</summary>
             public BinState() { }
@@ -232,8 +231,7 @@ namespace AgGrade.Data
                 double currentHeightM,
                 double targetHeightM,
                 double centroidLat,
-                double centroidLon,
-                int haulPath
+                double centroidLon
                 )
             {
                 X = x;
@@ -243,7 +241,6 @@ namespace AgGrade.Data
                 TargetHeightM = targetHeightM;
                 CentroidLat = centroidLat;
                 CentroidLon = centroidLon;
-                HaulPath = haulPath;
             }
         }
 
@@ -277,7 +274,9 @@ namespace AgGrade.Data
             /// <summary>Bank yards of cut for one yard of finished fill. Designer exports it; older files do not have it.</summary>
             CutFillRatio,
             TotalCutCY,
-            TotalFillCY
+            TotalFillCY,
+            /// <summary>True when the field was imported from an .agfield file. Same name as in the file.</summary>
+            ProducerDesigner
         }
 
         public static bool IsCalibrated
@@ -323,14 +322,13 @@ namespace AgGrade.Data
             _connection = new SqliteConnection(SqliteConnectionStringForPath(FileName));
             _connection.Open();
             ApplyHistoryWritePragmas();
-            EnsureHaulPathsIndex();
             RecoverFromJournal();
             RefreshCalibration();
             _lastStatsWriteTimestampMs = GetLastStatsWriteTimestampMs();
         }
 
         /// <summary>
-        /// Creates a new SQLite file with the same schema as <c>Field Creator/fieldcreator.py</c> <c>init_sqlite_db</c>,
+        /// Creates a new SQLite file with the schema of a field database,
         /// opens it, and leaves the connection ready for inserts. Deletes any existing file at <paramref name="filePath"/> first.
         /// </summary>
         public void CreateEmptyFieldDatabase
@@ -364,13 +362,12 @@ namespace AgGrade.Data
             }
 
             ApplyHistoryWritePragmas();
-            EnsureHaulPathsIndex();
             RecoverFromJournal();
             RefreshCalibration();
             _lastStatsWriteTimestampMs = GetLastStatsWriteTimestampMs();
         }
 
-        /// <summary>DDL statements matching <c>init_sqlite_db</c> (user_version and tables).</summary>
+        /// <summary>DDL statements for a field database (user_version and tables).</summary>
         private static readonly string[] FieldCreatorSchemaStatements =
         {
             "PRAGMA user_version = 1",
@@ -383,8 +380,7 @@ namespace AgGrade.Data
                 CurrentHeightM REAL,
                 TargetHeightM REAL,
                 CentroidLat REAL,
-                CentroidLon REAL,
-                HaulPath INTEGER
+                CentroidLon REAL
             )
             """,
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_fieldstate_xy ON FieldState (X, Y)",
@@ -424,16 +420,6 @@ namespace AgGrade.Data
             )
             """,
             """
-            CREATE TABLE IF NOT EXISTS HaulPaths (
-                HaulPathID INTEGER PRIMARY KEY AUTOINCREMENT,
-                HaulPath INTEGER,
-                PointNumber INTEGER,
-                Latitude REAL,
-                Longitude REAL
-            )
-            """,
-            "CREATE INDEX IF NOT EXISTS idx_haulpaths_haul_point ON HaulPaths (HaulPath, PointNumber)",
-            """
             CREATE TABLE IF NOT EXISTS HaulArrows (
                 ArrowID INTEGER PRIMARY KEY AUTOINCREMENT,
                 Latitude REAL,
@@ -466,7 +452,7 @@ namespace AgGrade.Data
             using (SqliteTransaction tx = _connection.BeginTransaction())
             using (var cmd = _connection.CreateCommand())
             {
-                cmd.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon, HaulPath) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon, @HaulPath)";
+                cmd.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon)";
                 var pX = cmd.Parameters.Add("@X", SqliteType.Integer);
                 var pY = cmd.Parameters.Add("@Y", SqliteType.Integer);
                 var pI = cmd.Parameters.Add("@InitialHeightM", SqliteType.Real);
@@ -474,7 +460,6 @@ namespace AgGrade.Data
                 var pT = cmd.Parameters.Add("@TargetHeightM", SqliteType.Real);
                 var pLa = cmd.Parameters.Add("@CentroidLat", SqliteType.Real);
                 var pLo = cmd.Parameters.Add("@CentroidLon", SqliteType.Real);
-                var pH = cmd.Parameters.Add("@HaulPath", SqliteType.Integer);
 
                 foreach (BinState row in rows)
                 {
@@ -486,7 +471,6 @@ namespace AgGrade.Data
                     pT.Value = ToStoredHeight(row.TargetHeightM);
                     pLa.Value = storedCentroid.Latitude;
                     pLo.Value = storedCentroid.Longitude;
-                    pH.Value = row.HaulPath;
                     cmd.ExecuteNonQuery();
                 }
 
@@ -689,21 +673,6 @@ namespace AgGrade.Data
         }
 
         /// <summary>
-        /// Ensures HaulPaths has an index for WHERE HaulPath = ? ORDER BY PointNumber (for existing DBs created before the index existed).
-        /// </summary>
-        private void EnsureHaulPathsIndex()
-        {
-            if (_connection == null) return;
-            using (var cmd = _connection.CreateCommand())
-            {
-                cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='HaulPaths'";
-                if (cmd.ExecuteScalar() == null) return;
-                cmd.CommandText = "CREATE INDEX IF NOT EXISTS idx_haulpaths_haul_point ON HaulPaths (HaulPath, PointNumber)";
-                cmd.ExecuteNonQuery();
-            }
-        }
-
-        /// <summary>
         /// Applies SQLite PRAGMA settings used by the leveling history write path.
         /// </summary>
         private void ApplyHistoryWritePragmas
@@ -893,7 +862,7 @@ namespace AgGrade.Data
             if (_connection == null) throw new InvalidOperationException("Database is not open.");
             using (var cmd = _connection.CreateCommand())
             {
-                cmd.CommandText = "SELECT BinID, X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon, HaulPath FROM FieldState WHERE X = @X AND Y = @Y";
+                cmd.CommandText = "SELECT BinID, X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon FROM FieldState WHERE X = @X AND Y = @Y";
                 cmd.Parameters.AddWithValue("@X", x);
                 cmd.Parameters.AddWithValue("@Y", y);
                 using (var reader = cmd.ExecuteReader())
@@ -909,8 +878,7 @@ namespace AgGrade.Data
                         CurrentHeightM = FromStoredHeight(reader.GetDouble(4)),
                         TargetHeightM = FromStoredHeight(reader.GetDouble(5)),
                         CentroidLat = centroid.Latitude,
-                        CentroidLon = centroid.Longitude,
-                        HaulPath = reader.GetInt32(8)
+                        CentroidLon = centroid.Longitude
                     };
                 }
             }
@@ -949,15 +917,14 @@ namespace AgGrade.Data
             double currentHeightM,
             double targetHeightM,
             double centroidLat,
-            double centroidLon,
-            int haulPath
+            double centroidLon
             )
         {
             if (_connection == null) throw new InvalidOperationException("Database is not open.");
             Coordinate storedCentroid = ToStoredCoordinate(centroidLat, centroidLon);
             using (var cmd = _connection.CreateCommand())
             {
-                cmd.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon, HaulPath) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon, @HaulPath)";
+                cmd.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon)";
                 cmd.Parameters.AddWithValue("@X", x);
                 cmd.Parameters.AddWithValue("@Y", y);
                 cmd.Parameters.AddWithValue("@InitialHeightM", ToStoredHeight(initialHeightM));
@@ -965,7 +932,6 @@ namespace AgGrade.Data
                 cmd.Parameters.AddWithValue("@TargetHeightM", ToStoredHeight(targetHeightM));
                 cmd.Parameters.AddWithValue("@CentroidLat", storedCentroid.Latitude);
                 cmd.Parameters.AddWithValue("@CentroidLon", storedCentroid.Longitude);
-                cmd.Parameters.AddWithValue("@HaulPath", haulPath);
                 cmd.ExecuteNonQuery();
             }
         }
@@ -979,7 +945,7 @@ namespace AgGrade.Data
             Coordinate storedCentroid = ToStoredCoordinate(binState.CentroidLat, binState.CentroidLon);
             using (var cmd = _connection.CreateCommand())
             {
-                cmd.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon, HaulPath) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon, @HaulPath)";
+                cmd.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon)";
                 cmd.Parameters.AddWithValue("@X", binState.X);
                 cmd.Parameters.AddWithValue("@Y", binState.Y);
                 cmd.Parameters.AddWithValue("@InitialHeightM", ToStoredHeight(binState.InitialHeightM));
@@ -987,7 +953,6 @@ namespace AgGrade.Data
                 cmd.Parameters.AddWithValue("@TargetHeightM", ToStoredHeight(binState.TargetHeightM));
                 cmd.Parameters.AddWithValue("@CentroidLat", storedCentroid.Latitude);
                 cmd.Parameters.AddWithValue("@CentroidLon", storedCentroid.Longitude);
-                cmd.Parameters.AddWithValue("@HaulPath", binState.HaulPath);
                 cmd.ExecuteNonQuery();
             }
         }
@@ -1004,7 +969,7 @@ namespace AgGrade.Data
 
             using (var cmd = _connection.CreateCommand())
             {
-                cmd.CommandText = "SELECT X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon, HaulPath FROM FieldState";
+                cmd.CommandText = "SELECT X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon FROM FieldState";
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
@@ -1017,8 +982,7 @@ namespace AgGrade.Data
                             FromStoredHeight(reader.GetDouble(3)),
                             FromStoredHeight(reader.GetDouble(4)),
                             centroid.Latitude,
-                            centroid.Longitude,
-                            reader.GetInt32(7)
+                            centroid.Longitude
                         ));
                     }
                 }
@@ -1100,7 +1064,7 @@ namespace AgGrade.Data
                 using (var command = _connection.CreateCommand())
                 {
                     // Create command and parameters
-                    command.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon, HaulPath) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon, @HaulPath)";
+                    command.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon)";
                     var param1 = command.Parameters.Add("@X", SqliteType.Integer);
                     var param2 = command.Parameters.Add("@Y", SqliteType.Integer);
                     var param3 = command.Parameters.Add("@InitialHeightM", SqliteType.Real);
@@ -1108,7 +1072,6 @@ namespace AgGrade.Data
                     var param5 = command.Parameters.Add("@TargetHeightM", SqliteType.Real);
                     var param6 = command.Parameters.AddWithValue("@CentroidLat", SqliteType.Real);
                     var param7 = command.Parameters.AddWithValue("@CentroidLon", SqliteType.Real);
-                    var param8 = command.Parameters.Add("@HaulPath", SqliteType.Integer);
 
                     foreach (Bin b in Bins)
                     {
@@ -1122,7 +1085,6 @@ namespace AgGrade.Data
                         param5.Value = ToStoredHeight(b.TargetElevationM);
                         param6.Value = storedCentroid.Latitude;
                         param7.Value = storedCentroid.Longitude;
-                        param8.Value = b.HaulPath;
                         command.ExecuteNonQuery();
                     }
                 }
@@ -1926,54 +1888,5 @@ namespace AgGrade.Data
             }
         }
 
-        /// <summary>
-        /// Gets the path to haul soil
-        /// </summary>
-        /// <param name="StartBin">The starting bin for the haul</param>
-        /// <returns>The haul path or empty list for no path</returns>
-        public List<Coordinate> GetHaulPath
-            (
-            Bin StartBin
-            )
-        {
-            // if not cutting then there won't be a haul path
-            if (StartBin.CurrentElevationM <= StartBin.TargetElevationM)
-            {
-                return new List<Coordinate>();
-            }
-
-            // if no haul path then nothing to get
-            if (StartBin.HaulPath == 0)
-            {
-                return new List<Coordinate>();
-            }
-
-            if (_connection == null) throw new InvalidOperationException("Database is not open.");
-
-            List<Coordinate> Path = new List<Coordinate>();
-
-            using (var cmd = _connection.CreateCommand())
-            {
-                try
-                {
-                    cmd.CommandText = "SELECT Latitude, Longitude FROM HaulPaths WHERE HaulPath = @HaulPath ORDER BY PointNumber";
-                    cmd.Parameters.AddWithValue("@HaulPath", StartBin.HaulPath.ToString());
-                    using (var reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            Coordinate location = FromStoredCoordinate(reader.GetDouble(0), reader.GetDouble(1));
-                            Path.Add(new Coordinate(location.Latitude, location.Longitude));
-                        }
-                    }
-
-                    return Path;
-                }
-                catch (SqliteException)
-                {
-                    return new List<Coordinate>();
-                }
-            }
-        }
     }
 }

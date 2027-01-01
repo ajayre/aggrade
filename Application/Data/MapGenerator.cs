@@ -164,7 +164,6 @@ namespace AgGrade.Data
 
                 if (Scene.ShowBenchmarks) DrawBenchmarks(g, View, Scene);
                 if (Scene.ShowHaulArrows && (Scene.Field != null)) DrawHaulArrows(g, View, Scene.Field);
-                DrawHaulPath(g, View, Scene.HaulPath);
                 DrawProjectedPath(g, View, Scene.TractorFix);
                 if (Scene.Survey == null) DrawScrapers(g, View, Scene);
                 DrawTractor(g, View, Scene);
@@ -404,75 +403,6 @@ namespace AgGrade.Data
         }
 
         /// <summary>
-        /// Draws the current haul path
-        /// </summary>
-        /// <param name="g">Surface to draw on</param>
-        /// <param name="View">Position of the map on the screen</param>
-        /// <param name="haulPoints">Points on the path, empty for no path</param>
-        private static void DrawHaulPath
-            (
-            Graphics g,
-            MapView View,
-            List<Coordinate> haulPoints
-            )
-        {
-            if (haulPoints.Count == 0) return;
-
-            using Pen HaulPathPen = new Pen(Color.FromArgb(0xA0, 0x00, 0x00, 0x00), 4);
-            List<PointF> haulPixelPoints = haulPoints.Select(View.ToScreen).ToList();
-
-            for (int i = 1; i < haulPixelPoints.Count; i++)
-            {
-                g.DrawLine(HaulPathPen, haulPixelPoints[i - 1].X, haulPixelPoints[i - 1].Y, haulPixelPoints[i].X, haulPixelPoints[i].Y);
-            }
-
-            if (haulPoints.Count > 1)
-            {
-                // Arrow geometry and spacing in real-world feet.
-                const double FEET_TO_METERS = 0.3048;
-                double arrowLengthM = 20.0 * FEET_TO_METERS;
-                double arrowWidthM = 10.0 * FEET_TO_METERS;
-                double arrowSpacingM = 70.0 * FEET_TO_METERS;
-
-                List<double> cumulativeDistanceM = new List<double>(haulPoints.Count) { 0.0 };
-                for (int i = 1; i < haulPoints.Count; i++)
-                {
-                    double segmentDistanceM = Haversine.Distance(
-                        haulPoints[i - 1].Latitude,
-                        haulPoints[i - 1].Longitude,
-                        haulPoints[i].Latitude,
-                        haulPoints[i].Longitude);
-                    cumulativeDistanceM.Add(cumulativeDistanceM[i - 1] + segmentDistanceM);
-                }
-
-                double totalDistanceM = cumulativeDistanceM[haulPoints.Count - 1];
-                List<double> arrowDistancesM = new List<double>();
-                for (double d = totalDistanceM; d >= 0.0; d -= arrowSpacingM)
-                {
-                    arrowDistancesM.Add(d);
-                }
-                if (arrowDistancesM.Count == 0)
-                {
-                    arrowDistancesM.Add(totalDistanceM);
-                }
-
-                float arrowLengthPx = (float)(arrowLengthM * View.ScaleFactor);
-                float arrowHalfWidthPx = (float)(arrowWidthM * View.ScaleFactor / 2.0);
-
-                using (SolidBrush arrowBrush = new SolidBrush(HaulPathPen.Color))
-                {
-                    foreach (double arrowDistanceM in arrowDistancesM)
-                    {
-                        if (TryGetPathPointAndDirection(haulPixelPoints, cumulativeDistanceM, arrowDistanceM, out PointF tip, out PointF direction))
-                        {
-                            DrawArrowhead(g, arrowBrush, tip, direction, arrowLengthPx, arrowHalfWidthPx);
-                        }
-                    }
-                }
-            }
-        }
-
-        /// <summary>
         /// Draws a line to show where the tractor is heading
         /// </summary>
         /// <param name="g">Surface to draw on</param>
@@ -619,95 +549,6 @@ namespace AgGrade.Data
             double dx = Math.Sin(rad);
             double dy = -Math.Cos(rad);
             return (dx, dy);
-        }
-
-        /// <summary>
-        /// Gets a point and direction vector at a distance along a polyline.
-        /// </summary>
-        private static bool TryGetPathPointAndDirection
-            (
-            List<PointF> polylinePoints,
-            List<double> cumulativeDistanceM,
-            double targetDistanceM,
-            out PointF point,
-            out PointF direction
-            )
-        {
-            point = PointF.Empty;
-            direction = PointF.Empty;
-
-            if (polylinePoints == null || cumulativeDistanceM == null || polylinePoints.Count < 2 || cumulativeDistanceM.Count != polylinePoints.Count)
-            {
-                return false;
-            }
-
-            int segmentIndex = -1;
-            for (int i = 1; i < cumulativeDistanceM.Count; i++)
-            {
-                if (targetDistanceM <= cumulativeDistanceM[i])
-                {
-                    segmentIndex = i;
-                    break;
-                }
-            }
-
-            if (segmentIndex < 0)
-            {
-                segmentIndex = cumulativeDistanceM.Count - 1;
-                targetDistanceM = cumulativeDistanceM[segmentIndex];
-            }
-
-            PointF start = polylinePoints[segmentIndex - 1];
-            PointF end = polylinePoints[segmentIndex];
-            double startDistanceM = cumulativeDistanceM[segmentIndex - 1];
-            double segmentDistanceM = cumulativeDistanceM[segmentIndex] - startDistanceM;
-
-            double t = (segmentDistanceM > 1e-9) ? ((targetDistanceM - startDistanceM) / segmentDistanceM) : 1.0;
-            if (t < 0.0) t = 0.0;
-            if (t > 1.0) t = 1.0;
-
-            float px = (float)(start.X + (end.X - start.X) * t);
-            float py = (float)(start.Y + (end.Y - start.Y) * t);
-            point = new PointF(px, py);
-
-            float dx = end.X - start.X;
-            float dy = end.Y - start.Y;
-            float length = (float)Math.Sqrt(dx * dx + dy * dy);
-            if (length <= 0.001f)
-            {
-                return false;
-            }
-
-            direction = new PointF(dx / length, dy / length);
-            return true;
-        }
-
-        /// <summary>
-        /// Draws a filled arrowhead at the given tip using unit direction vector.
-        /// </summary>
-        private static void DrawArrowhead
-            (
-            Graphics g,
-            Brush brush,
-            PointF tip,
-            PointF directionUnit,
-            float lengthPx,
-            float halfWidthPx
-            )
-        {
-            PointF baseCenter = new PointF(
-                tip.X - directionUnit.X * lengthPx,
-                tip.Y - directionUnit.Y * lengthPx);
-
-            PointF perp = new PointF(-directionUnit.Y, directionUnit.X);
-            PointF left = new PointF(
-                baseCenter.X + perp.X * halfWidthPx,
-                baseCenter.Y + perp.Y * halfWidthPx);
-            PointF right = new PointF(
-                baseCenter.X - perp.X * halfWidthPx,
-                baseCenter.Y - perp.Y * halfWidthPx);
-
-            g.FillPolygon(brush, new[] { tip, left, right });
         }
 
         /// <summary>

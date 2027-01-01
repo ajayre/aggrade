@@ -50,7 +50,6 @@ namespace AgGrade.Controls
         private Timer RefreshTimer;
         private FlowMapGenerator.ElevationTypes SurfaceFlowElevationType = FlowMapGenerator.ElevationTypes.Current;
         private FlowMapGenerator.ElevationTypes PondingElevationType = FlowMapGenerator.ElevationTypes.Current;
-        private List<Coordinate> HaulPath = new List<Coordinate>();
 
         private static bool ShowHaulArrows;
         private static bool ShowSurfaceFlow;
@@ -374,7 +373,6 @@ namespace AgGrade.Controls
                 FrontScraperFix = FrontScraperFix,
                 RearScraperFix = RearScraperFix,
                 EquipmentSettings = _CurrentEquipmentSettings,
-                HaulPath = HaulPath,
                 MapType = MapType,
                 TractorStyle = TractorStyle,
                 TractorColor = TractorColor,
@@ -456,48 +454,6 @@ namespace AgGrade.Controls
             if (TrueHeading >= 359.5) TrueHeading = 0;
 
             InfoDock.ShowMovement(TrueHeading.ToString("F1") + DegreeSymbol, TractorFix.Vector.SpeedMph.ToString("F1") + " MPH");
-        }
-
-        /// <summary>
-        /// Called when the front starts cutting
-        /// </summary>
-        public void StartFrontCutting
-            (
-            )
-        {
-            if (CurrentField != null)
-            {
-                Bin? CurrentBin = CurrentField.LatLonToBin(_CurrentEquipmentStatus.FrontPan.Fix.Latitude, _CurrentEquipmentStatus.FrontPan.Fix.Longitude);
-                if ((CurrentBin != null) && (CurrentBin.HaulPath != 0))
-                {
-                    HaulPath = CurrentField.GetHaulPath(CurrentBin);
-                }
-                else
-                {
-                    HaulPath = new List<Coordinate>();
-                }
-            }
-        }
-
-        /// <summary>
-        /// Called when the rear starts cutting
-        /// </summary>
-        public void StartRearCutting
-            (
-            )
-        {
-            if (CurrentField != null)
-            {
-                Bin? CurrentBin = CurrentField.LatLonToBin(_CurrentEquipmentStatus.RearPan.Fix.Latitude, _CurrentEquipmentStatus.RearPan.Fix.Longitude);
-                if ((CurrentBin != null) && (CurrentBin.HaulPath != 0))
-                {
-                    HaulPath = CurrentField.GetHaulPath(CurrentBin);
-                }
-                else
-                {
-                    HaulPath = new List<Coordinate>();
-                }
-            }
         }
 
         /// <summary>

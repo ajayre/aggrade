@@ -447,14 +447,9 @@ namespace HardwareSim
             }
         }
 
-        private void EStopBtn_Click(object sender, EventArgs e)
+        private void Pendant_EStopChanged(bool Latched)
         {
-            SendStatus(new PGNPacket(PGNValues.PGN_ESTOP));
-        }
-
-        private void ClearEStopBtn_Click(object sender, EventArgs e)
-        {
-            SendStatus(new PGNPacket(PGNValues.PGN_CLEAR_ESTOP));
+            SendStatus(new PGNPacket(Latched ? PGNValues.PGN_ESTOP : PGNValues.PGN_CLEAR_ESTOP));
         }
 
         private void TractorIMUFoundBtn_Click(object sender, EventArgs e)
@@ -539,18 +534,20 @@ namespace HardwareSim
             GNSSSim.TurnRight();
         }
 
-        private void FrontToggleCuttingBtn_Click(object sender, EventArgs e)
+        private void Pendant_FrontButtonPressed()
         {
             FrontBladeAuto = !FrontBladeAuto;
+            Pendant.FrontButtonLit = FrontBladeAuto;
 
             byte[] Data = new byte[1];
             Data[0] = (byte)(FrontBladeAuto ? 1 : 0);
             SendStatus(new PGNPacket(PGNValues.PGN_FRONT_BLADE_AUTO, Data));
         }
 
-        private void RearToggleCuttingBtn_Click(object sender, EventArgs e)
+        private void Pendant_RearButtonPressed()
         {
             RearBladeAuto = !RearBladeAuto;
+            Pendant.RearButtonLit = RearBladeAuto;
 
             byte[] Data = new byte[1];
             Data[0] = (byte)(RearBladeAuto ? 1 : 0);
@@ -575,17 +572,16 @@ namespace HardwareSim
             SendStatus(new PGNPacket(PGNValues.PGN_REAR_DUMPING, Data));
         }
 
-        private void FrontJoystickUpBtn_MouseDown(object sender, MouseEventArgs e)
-        {
-            FrontJogDirection = JogDirections.Up;
-            FrontJogTimer.Interval = INITIAL_JOG_PERIOD_MS;
-            FrontJogTimer.Start();
-            SendStatus(new PGNPacket(PGNValues.PGN_FRONT_BLADE_JOG_UP));
-        }
-
-        private void FrontJoystickUpBtn_MouseUp(object sender, MouseEventArgs e)
+        private void Pendant_FrontJoystickMoved(JoystickPosition Position)
         {
             FrontJogTimer.Stop();
+            if (Position == JoystickPosition.Centered) return;
+
+            bool Up = (Position == JoystickPosition.Up);
+            FrontJogDirection = Up ? JogDirections.Up : JogDirections.Down;
+            FrontJogTimer.Interval = INITIAL_JOG_PERIOD_MS;
+            FrontJogTimer.Start();
+            SendStatus(new PGNPacket(Up ? PGNValues.PGN_FRONT_BLADE_JOG_UP : PGNValues.PGN_FRONT_BLADE_JOG_DOWN));
         }
 
         private void FrontJogTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
@@ -602,19 +598,6 @@ namespace HardwareSim
             FrontJogTimer.Interval = RECURRING_JOG_PERIOD_MS;
         }
 
-        private void FrontJoystickDownBtn_MouseUp(object sender, MouseEventArgs e)
-        {
-            FrontJogTimer.Stop();
-        }
-
-        private void FrontJoystickDownBtn_MouseDown(object sender, MouseEventArgs e)
-        {
-            FrontJogDirection = JogDirections.Down;
-            FrontJogTimer.Interval = INITIAL_JOG_PERIOD_MS;
-            FrontJogTimer.Start();
-            SendStatus(new PGNPacket(PGNValues.PGN_FRONT_BLADE_JOG_DOWN));
-        }
-
         private void RearJogTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
         {
             if (RearJogDirection == JogDirections.Up)
@@ -629,30 +612,16 @@ namespace HardwareSim
             RearJogTimer.Interval = RECURRING_JOG_PERIOD_MS;
         }
 
-        private void RearJoystickUpBtn_MouseUp(object sender, MouseEventArgs e)
+        private void Pendant_RearJoystickMoved(JoystickPosition Position)
         {
             RearJogTimer.Stop();
-        }
+            if (Position == JoystickPosition.Centered) return;
 
-        private void RearJoystickUpBtn_MouseDown(object sender, MouseEventArgs e)
-        {
-            RearJogDirection = JogDirections.Up;
+            bool Up = (Position == JoystickPosition.Up);
+            RearJogDirection = Up ? JogDirections.Up : JogDirections.Down;
             RearJogTimer.Interval = INITIAL_JOG_PERIOD_MS;
             RearJogTimer.Start();
-            SendStatus(new PGNPacket(PGNValues.PGN_REAR_BLADE_JOG_UP));
-        }
-
-        private void RearJoystickDownBtn_MouseDown(object sender, MouseEventArgs e)
-        {
-            RearJogDirection = JogDirections.Down;
-            RearJogTimer.Interval = INITIAL_JOG_PERIOD_MS;
-            RearJogTimer.Start();
-            SendStatus(new PGNPacket(PGNValues.PGN_REAR_BLADE_JOG_DOWN));
-        }
-
-        private void RearJoystickDownBtn_MouseUp(object sender, MouseEventArgs e)
-        {
-            RearJogTimer.Stop();
+            SendStatus(new PGNPacket(Up ? PGNValues.PGN_REAR_BLADE_JOG_UP : PGNValues.PGN_REAR_BLADE_JOG_DOWN));
         }
 
         private void RearBucketHydJogTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)

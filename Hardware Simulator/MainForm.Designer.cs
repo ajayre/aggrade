@@ -28,8 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            EStopBtn = new Button();
-            ClearEStopBtn = new Button();
+            Pendant = new PendantControl();
             TractorIMUFoundBtn = new Button();
             TractorIMULostBtn = new Button();
             FrontIMULostBtn = new Button();
@@ -50,16 +49,8 @@
             RearHeightFoundBtn = new Button();
             FrontHeightFoundBtn = new Button();
             GNSSPage = new TabPage();
-            label4 = new Label();
-            RearJoystickDownBtn = new Button();
-            RearJoystickUpBtn = new Button();
-            label3 = new Label();
-            FrontJoystickDownBtn = new Button();
-            FrontJoystickUpBtn = new Button();
             RearToggleDumpingBtn = new Button();
             FrontToggleDumpingBtn = new Button();
-            RearToggleCuttingBtn = new Button();
-            FrontToggleCuttingBtn = new Button();
             AutoDriveBtn = new Button();
             SteerLeftBtn = new Button();
             SteerRightBtn = new Button();
@@ -83,25 +74,18 @@
             tabPage1.SuspendLayout();
             SuspendLayout();
             // 
-            // EStopBtn
+            // Pendant
             // 
-            EStopBtn.Location = new Point(6, 6);
-            EStopBtn.Name = "EStopBtn";
-            EStopBtn.Size = new Size(75, 23);
-            EStopBtn.TabIndex = 0;
-            EStopBtn.Text = "Set ESTOP";
-            EStopBtn.UseVisualStyleBackColor = true;
-            EStopBtn.Click += EStopBtn_Click;
-            // 
-            // ClearEStopBtn
-            // 
-            ClearEStopBtn.Location = new Point(87, 6);
-            ClearEStopBtn.Name = "ClearEStopBtn";
-            ClearEStopBtn.Size = new Size(92, 23);
-            ClearEStopBtn.TabIndex = 1;
-            ClearEStopBtn.Text = "Clear ESTOP";
-            ClearEStopBtn.UseVisualStyleBackColor = true;
-            ClearEStopBtn.Click += ClearEStopBtn_Click;
+            Pendant.Dock = DockStyle.Top;
+            Pendant.Location = new Point(0, 0);
+            Pendant.Name = "Pendant";
+            Pendant.Size = new Size(605, 312);
+            Pendant.TabIndex = 0;
+            Pendant.EStopChanged += Pendant_EStopChanged;
+            Pendant.FrontButtonPressed += Pendant_FrontButtonPressed;
+            Pendant.FrontJoystickMoved += Pendant_FrontJoystickMoved;
+            Pendant.RearButtonPressed += Pendant_RearButtonPressed;
+            Pendant.RearJoystickMoved += Pendant_RearJoystickMoved;
             // 
             // TractorIMUFoundBtn
             // 
@@ -169,10 +153,10 @@
             tabControl1.Controls.Add(GNSSPage);
             tabControl1.Controls.Add(tabPage1);
             tabControl1.Dock = DockStyle.Fill;
-            tabControl1.Location = new Point(0, 0);
+            tabControl1.Location = new Point(0, 312);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
-            tabControl1.Size = new Size(605, 450);
+            tabControl1.Size = new Size(605, 298);
             tabControl1.TabIndex = 8;
             // 
             // MiscPage
@@ -188,9 +172,7 @@
             MiscPage.Controls.Add(FrontHeightLostBtn);
             MiscPage.Controls.Add(RearHeightFoundBtn);
             MiscPage.Controls.Add(FrontHeightFoundBtn);
-            MiscPage.Controls.Add(EStopBtn);
             MiscPage.Controls.Add(RearIMULostBtn);
-            MiscPage.Controls.Add(ClearEStopBtn);
             MiscPage.Controls.Add(RearIMUFoundBtn);
             MiscPage.Controls.Add(TractorIMUFoundBtn);
             MiscPage.Controls.Add(FrontIMULostBtn);
@@ -199,7 +181,7 @@
             MiscPage.Location = new Point(4, 24);
             MiscPage.Name = "MiscPage";
             MiscPage.Padding = new Padding(3);
-            MiscPage.Size = new Size(597, 422);
+            MiscPage.Size = new Size(597, 270);
             MiscPage.TabIndex = 0;
             MiscPage.Text = "Misc";
             MiscPage.UseVisualStyleBackColor = true;
@@ -266,7 +248,7 @@
             // 
             // SecondaryTabletBtn
             // 
-            SecondaryTabletBtn.Location = new Point(292, 6);
+            SecondaryTabletBtn.Location = new Point(6, 6);
             SecondaryTabletBtn.Name = "SecondaryTabletBtn";
             SecondaryTabletBtn.Size = new Size(127, 23);
             SecondaryTabletBtn.TabIndex = 12;
@@ -316,16 +298,8 @@
             // 
             // GNSSPage
             // 
-            GNSSPage.Controls.Add(label4);
-            GNSSPage.Controls.Add(RearJoystickDownBtn);
-            GNSSPage.Controls.Add(RearJoystickUpBtn);
-            GNSSPage.Controls.Add(label3);
-            GNSSPage.Controls.Add(FrontJoystickDownBtn);
-            GNSSPage.Controls.Add(FrontJoystickUpBtn);
             GNSSPage.Controls.Add(RearToggleDumpingBtn);
             GNSSPage.Controls.Add(FrontToggleDumpingBtn);
-            GNSSPage.Controls.Add(RearToggleCuttingBtn);
-            GNSSPage.Controls.Add(FrontToggleCuttingBtn);
             GNSSPage.Controls.Add(AutoDriveBtn);
             GNSSPage.Controls.Add(SteerLeftBtn);
             GNSSPage.Controls.Add(SteerRightBtn);
@@ -339,76 +313,14 @@
             GNSSPage.Location = new Point(4, 24);
             GNSSPage.Name = "GNSSPage";
             GNSSPage.Padding = new Padding(3);
-            GNSSPage.Size = new Size(597, 422);
+            GNSSPage.Size = new Size(597, 270);
             GNSSPage.TabIndex = 1;
             GNSSPage.Text = "GNSS";
             GNSSPage.UseVisualStyleBackColor = true;
             // 
-            // label4
-            // 
-            label4.AutoSize = true;
-            label4.Location = new Point(121, 242);
-            label4.Name = "label4";
-            label4.Size = new Size(77, 15);
-            label4.TabIndex = 18;
-            label4.Text = "Rear Joystick:";
-            // 
-            // RearJoystickDownBtn
-            // 
-            RearJoystickDownBtn.Image = Properties.Resources.down_48px;
-            RearJoystickDownBtn.Location = new Point(132, 322);
-            RearJoystickDownBtn.Name = "RearJoystickDownBtn";
-            RearJoystickDownBtn.Size = new Size(56, 56);
-            RearJoystickDownBtn.TabIndex = 17;
-            RearJoystickDownBtn.UseVisualStyleBackColor = true;
-            RearJoystickDownBtn.MouseDown += RearJoystickDownBtn_MouseDown;
-            RearJoystickDownBtn.MouseUp += RearJoystickDownBtn_MouseUp;
-            // 
-            // RearJoystickUpBtn
-            // 
-            RearJoystickUpBtn.Image = Properties.Resources.up_48px;
-            RearJoystickUpBtn.Location = new Point(132, 260);
-            RearJoystickUpBtn.Name = "RearJoystickUpBtn";
-            RearJoystickUpBtn.Size = new Size(56, 56);
-            RearJoystickUpBtn.TabIndex = 16;
-            RearJoystickUpBtn.UseVisualStyleBackColor = true;
-            RearJoystickUpBtn.MouseDown += RearJoystickUpBtn_MouseDown;
-            RearJoystickUpBtn.MouseUp += RearJoystickUpBtn_MouseUp;
-            // 
-            // label3
-            // 
-            label3.AutoSize = true;
-            label3.Location = new Point(8, 242);
-            label3.Name = "label3";
-            label3.Size = new Size(82, 15);
-            label3.TabIndex = 15;
-            label3.Text = "Front Joystick:";
-            // 
-            // FrontJoystickDownBtn
-            // 
-            FrontJoystickDownBtn.Image = Properties.Resources.down_48px;
-            FrontJoystickDownBtn.Location = new Point(19, 322);
-            FrontJoystickDownBtn.Name = "FrontJoystickDownBtn";
-            FrontJoystickDownBtn.Size = new Size(56, 56);
-            FrontJoystickDownBtn.TabIndex = 14;
-            FrontJoystickDownBtn.UseVisualStyleBackColor = true;
-            FrontJoystickDownBtn.MouseDown += FrontJoystickDownBtn_MouseDown;
-            FrontJoystickDownBtn.MouseUp += FrontJoystickDownBtn_MouseUp;
-            // 
-            // FrontJoystickUpBtn
-            // 
-            FrontJoystickUpBtn.Image = Properties.Resources.up_48px;
-            FrontJoystickUpBtn.Location = new Point(19, 260);
-            FrontJoystickUpBtn.Name = "FrontJoystickUpBtn";
-            FrontJoystickUpBtn.Size = new Size(56, 56);
-            FrontJoystickUpBtn.TabIndex = 13;
-            FrontJoystickUpBtn.UseVisualStyleBackColor = true;
-            FrontJoystickUpBtn.MouseDown += FrontJoystickUpBtn_MouseDown;
-            FrontJoystickUpBtn.MouseUp += FrontJoystickUpBtn_MouseUp;
-            // 
             // RearToggleDumpingBtn
             // 
-            RearToggleDumpingBtn.Location = new Point(193, 202);
+            RearToggleDumpingBtn.Location = new Point(8, 202);
             RearToggleDumpingBtn.Name = "RearToggleDumpingBtn";
             RearToggleDumpingBtn.Size = new Size(148, 23);
             RearToggleDumpingBtn.TabIndex = 12;
@@ -418,33 +330,13 @@
             // 
             // FrontToggleDumpingBtn
             // 
-            FrontToggleDumpingBtn.Location = new Point(193, 173);
+            FrontToggleDumpingBtn.Location = new Point(8, 173);
             FrontToggleDumpingBtn.Name = "FrontToggleDumpingBtn";
             FrontToggleDumpingBtn.Size = new Size(148, 23);
             FrontToggleDumpingBtn.TabIndex = 11;
             FrontToggleDumpingBtn.Text = "Front Toggle Dumping";
             FrontToggleDumpingBtn.UseVisualStyleBackColor = true;
             FrontToggleDumpingBtn.Click += FrontToggleDumpingBtn_Click;
-            // 
-            // RearToggleCuttingBtn
-            // 
-            RearToggleCuttingBtn.Location = new Point(8, 202);
-            RearToggleCuttingBtn.Name = "RearToggleCuttingBtn";
-            RearToggleCuttingBtn.Size = new Size(148, 23);
-            RearToggleCuttingBtn.TabIndex = 10;
-            RearToggleCuttingBtn.Text = "Rear Toggle Cutting";
-            RearToggleCuttingBtn.UseVisualStyleBackColor = true;
-            RearToggleCuttingBtn.Click += RearToggleCuttingBtn_Click;
-            // 
-            // FrontToggleCuttingBtn
-            // 
-            FrontToggleCuttingBtn.Location = new Point(8, 173);
-            FrontToggleCuttingBtn.Name = "FrontToggleCuttingBtn";
-            FrontToggleCuttingBtn.Size = new Size(148, 23);
-            FrontToggleCuttingBtn.TabIndex = 9;
-            FrontToggleCuttingBtn.Text = "Front Toggle Cutting";
-            FrontToggleCuttingBtn.UseVisualStyleBackColor = true;
-            FrontToggleCuttingBtn.Click += FrontToggleCuttingBtn_Click;
             // 
             // AutoDriveBtn
             // 
@@ -549,7 +441,7 @@
             tabPage1.Location = new Point(4, 24);
             tabPage1.Name = "tabPage1";
             tabPage1.Padding = new Padding(3);
-            tabPage1.Size = new Size(597, 422);
+            tabPage1.Size = new Size(597, 270);
             tabPage1.TabIndex = 2;
             tabPage1.Text = "Hydraulics";
             tabPage1.UseVisualStyleBackColor = true;
@@ -620,8 +512,9 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(605, 450);
+            ClientSize = new Size(605, 610);
             Controls.Add(tabControl1);
+            Controls.Add(Pendant);
             Name = "MainForm";
             Text = "Hardware Simulator";
             tabControl1.ResumeLayout(false);
@@ -635,8 +528,7 @@
 
         #endregion
 
-        private Button EStopBtn;
-        private Button ClearEStopBtn;
+        private PendantControl Pendant;
         private Button TractorIMUFoundBtn;
         private Button TractorIMULostBtn;
         private Button FrontIMULostBtn;
@@ -659,16 +551,8 @@
         private Button ReverseBtn;
         private Button SteerLeftBtn;
         private Button SteerRightBtn;
-        private Button FrontToggleCuttingBtn;
-        private Button RearToggleCuttingBtn;
         private Button RearToggleDumpingBtn;
         private Button FrontToggleDumpingBtn;
-        private Label label3;
-        private Button FrontJoystickDownBtn;
-        private Button FrontJoystickUpBtn;
-        private Label label4;
-        private Button RearJoystickDownBtn;
-        private Button RearJoystickUpBtn;
         private Button AutoDriveBtn;
         private Button SecondaryTabletBtn;
         private Button FrontApronFoundBtn;

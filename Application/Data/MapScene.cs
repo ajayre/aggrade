@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 using AgGrade.Controller;
 
 namespace AgGrade.Data
@@ -28,9 +26,6 @@ namespace AgGrade.Data
         public required GNSSFix RearScraperFix;
 
         public required EquipmentSettings EquipmentSettings;
-
-        /// <summary>Points for the current haul path or empty for no path</summary>
-        public required List<Coordinate> HaulPath;
 
         /// <summary>Type of map to draw</summary>
         public MapGenerator.MapTypes MapType;
