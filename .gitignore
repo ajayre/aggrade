@@ -1,0 +1,7 @@
+# build output
+bin/
+obj/
+__pycache__/
+
+# Visual Studio settings for one user
+.vs/
