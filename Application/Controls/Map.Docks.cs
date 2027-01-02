@@ -34,8 +34,6 @@ namespace AgGrade.Controls
         private readonly DockButton SatelliteBtn = new DockButton(UiIcon.Satellite, "Satellite");
         private readonly DockButton ToggleHaulArrowsBtn = new DockButton(UiIcon.Haul, "Haul");
         private readonly DockButton BenchmarkBtn = new DockButton(UiIcon.Benchmark, "Benchmark");
-        private readonly DockButton FlowBtn = new DockButton(UiIcon.Flow, "Flow");
-        private readonly DockButton PondingBtn = new DockButton(UiIcon.Ponding, "Ponding");
         private readonly DockButton TractorStyleBtn = new DockButton(UiIcon.TractorStyle, "Tractor");
         private readonly DockButton ClearActivityBtn = new DockButton(UiIcon.Clear, "Clear");
         private readonly DockButton BoundaryLeftBtn = new DockButton(UiIcon.BoundaryLeft, "Left edge");
@@ -57,8 +55,6 @@ namespace AgGrade.Controls
             SatelliteBtn.Click += SatelliteBtn_Click;
             ToggleHaulArrowsBtn.Click += ToggleHaulArrowsBtn_Click;
             BenchmarkBtn.Click += BenchmarkBtn_Click;
-            FlowBtn.Click += FlowBtn_Click;
-            PondingBtn.Click += PondingBtn_Click;
             TractorStyleBtn.Click += TractorStyleBtn_Click;
             ClearActivityBtn.Click += ClearActivityBtn_Click;
             BoundaryLeftBtn.Click += BoundaryLeftBtn_Click;
@@ -131,8 +127,6 @@ namespace AgGrade.Controls
             SatelliteBtn.IsOn = ShowSatelliteBasemap;
             ToggleHaulArrowsBtn.IsOn = ShowHaulArrows;
             BenchmarkBtn.IsOn = ShowBenchmarks;
-            FlowBtn.IsOn = ShowSurfaceFlow;
-            PondingBtn.IsOn = ShowPonding;
             ToggleSurveyCoverageBtn.IsOn = ShowSurveyCoverage;
 
             // show the change right away
@@ -148,7 +142,7 @@ namespace AgGrade.Controls
         {
             OptionsDock.Clear();
             OptionsDock.AddGroup("MAP", CutFillMapBtn, ElevationMapBtn, CompletionMapBtn, SatelliteBtn);
-            OptionsDock.AddGroup("SHOW", ToggleHaulArrowsBtn, BenchmarkBtn, FlowBtn, PondingBtn);
+            OptionsDock.AddGroup("SHOW", ToggleHaulArrowsBtn, BenchmarkBtn);
             OptionsDock.AddGroup("TOOLS", TractorStyleBtn, ClearActivityBtn);
             UpdateOptionButtons();
             LayoutDocks();

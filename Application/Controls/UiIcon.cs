@@ -59,12 +59,6 @@ namespace AgGrade.Controls
         /// <summary>Completion map</summary>
         Completion    = 17,
 
-        /// <summary>Surface water flow</summary>
-        Flow          = 18,
-
-        /// <summary>Ponding</summary>
-        Ponding       = 19,
-
         /// <summary>Blade</summary>
         Blade         = 20,
 

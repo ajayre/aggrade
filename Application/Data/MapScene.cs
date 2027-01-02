@@ -38,8 +38,6 @@ namespace AgGrade.Data
 
         // what to show
         public bool ShowHaulArrows;
-        public bool ShowSurfaceFlow;
-        public bool ShowPonding;
         public bool ShowBenchmarks;
         public bool ShowSatelliteBasemap;
         public bool ShowSurveyCoverage;

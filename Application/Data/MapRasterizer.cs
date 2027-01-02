@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace AgGrade.Data
 {
     /// <summary>
-    /// Draws the satellite images, field and overlays. For each pixel on the screen it works out what is at
+    /// Draws the satellite images and field. For each pixel on the screen it works out what is at
     /// that location, so zooming and turning cost nothing extra and there are no tiles to rotate
     /// </summary>
     static public class MapRasterizer
@@ -22,7 +22,6 @@ namespace AgGrade.Data
         /// <param name="Basemap">Satellite images or null for none</param>
         /// <param name="Source">Field or null for none</param>
         /// <param name="Layer">Colors of the bins in the field</param>
-        /// <param name="Overlays">Overlays to draw over the field</param>
         /// <param name="Options">Number of threads to use</param>
         static public void Draw
             (
@@ -32,7 +31,6 @@ namespace AgGrade.Data
             BasemapPatch? Basemap,
             Field? Source,
             FieldLayer Layer,
-            List<MapOverlay> Overlays,
             ParallelOptions Options
             )
         {
@@ -43,7 +41,6 @@ namespace AgGrade.Data
                 Line.Fill(Background);
                 if (Basemap != null) DrawBasemapLine(Line, Row, Basemap);
                 if (Source != null) DrawFieldLine(Line, Row, View, Source, Layer);
-                foreach (MapOverlay Overlay in Overlays) DrawOverlayLine(Line, Row, View, Overlay);
             });
         }
 
@@ -167,60 +164,6 @@ namespace AgGrade.Data
                         Mix(Pixels[Index + Stride], Pixels[Index + Stride + 1], Weight),
                         (int)(WeightY * FULL_WEIGHT));
                 }
-
-                Line[Column] = Blend(Line[Column], Pixel);
-            }
-        }
-
-        /// <summary>
-        /// Draws one line of an overlay
-        /// </summary>
-        /// <param name="Line">Pixels to draw on</param>
-        /// <param name="Row">Row on the screen</param>
-        /// <param name="View">Position of the map on the screen</param>
-        /// <param name="Overlay">Overlay to draw</param>
-        static private void DrawOverlayLine
-            (
-            Span<uint> Line,
-            int Row,
-            MapView View,
-            MapOverlay Overlay
-            )
-        {
-            View.ToUtm(0.5, Row + 0.5, out double Easting, out double Northing);
-
-            double PixelsPerMeterX = Overlay.Width / (Overlay.East - Overlay.West);
-            double PixelsPerMeterY = Overlay.Height / (Overlay.North - Overlay.South);
-            double U = (Easting - Overlay.West) * PixelsPerMeterX;
-            double V = (Overlay.North - Northing) * PixelsPerMeterY;
-            double StepU = View.EastingPerPixelX * PixelsPerMeterX;
-            double StepV = -View.NorthingPerPixelX * PixelsPerMeterY;
-
-            int First = 0;
-            int End = Line.Length;
-            Clip(U, StepU, Overlay.Width, ref First, ref End);
-            Clip(V, StepV, Overlay.Height, ref First, ref End);
-
-            uint[] Pixels = Overlay.Pixels;
-            int LastX = Overlay.Width - 1;
-            int LastY = Overlay.Height - 1;
-
-            for (int Column = First; Column < End; Column++)
-            {
-                // whole numbers are the centers of pixels in the overlay
-                float X = Math.Clamp((float)(U + Column * StepU) - 0.5F, 0F, LastX);
-                float Y = Math.Clamp((float)(V + Column * StepV) - 0.5F, 0F, LastY);
-                int Left = (int)X;
-                int Top = (int)Y;
-                int Right = Math.Min(Left + 1, LastX);
-                int TopIndex = Top * Overlay.Width;
-                int BottomIndex = Math.Min(Top + 1, LastY) * Overlay.Width;
-                int WeightX = (int)((X - Left) * FULL_WEIGHT);
-
-                uint Pixel = Mix(
-                    Mix(Pixels[TopIndex + Left], Pixels[TopIndex + Right], WeightX),
-                    Mix(Pixels[BottomIndex + Left], Pixels[BottomIndex + Right], WeightX),
-                    (int)((Y - Top) * FULL_WEIGHT));
 
                 Line[Column] = Blend(Line[Column], Pixel);
             }

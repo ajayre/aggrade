@@ -59,10 +59,6 @@ namespace AgGrade.Controls
             ApplyBtn = new Button();
             label2 = new Label();
             TractorColorSelector = new ComboBox();
-            labelPondingCurveNumber = new Label();
-            PondingCurveNumberText = new TextBox();
-            labelPondingRainfall = new Label();
-            PondingRainfallMmText = new TextBox();
             OpenDataFolderBtn = new Button();
             VersionLabel = new Label();
             DesktopBtn = new Button();
@@ -358,50 +354,12 @@ namespace AgGrade.Controls
             TractorColorSelector.Size = new Size(127, 33);
             TractorColorSelector.TabIndex = 44;
             // 
-            // labelPondingCurveNumber
-            // 
-            labelPondingCurveNumber.AutoSize = true;
-            labelPondingCurveNumber.Font = new Font("Segoe UI", 14F);
-            labelPondingCurveNumber.Location = new Point(16, 248);
-            labelPondingCurveNumber.Name = "labelPondingCurveNumber";
-            labelPondingCurveNumber.Size = new Size(208, 25);
-            labelPondingCurveNumber.TabIndex = 46;
-            labelPondingCurveNumber.Text = "Ponding curve number:";
-            // 
-            // PondingCurveNumberText
-            // 
-            PondingCurveNumberText.Font = new Font("Segoe UI", 14F);
-            PondingCurveNumberText.Location = new Point(230, 245);
-            PondingCurveNumberText.Name = "PondingCurveNumberText";
-            PondingCurveNumberText.PlaceholderText = "85";
-            PondingCurveNumberText.Size = new Size(70, 32);
-            PondingCurveNumberText.TabIndex = 47;
-            // 
-            // labelPondingRainfall
-            // 
-            labelPondingRainfall.AutoSize = true;
-            labelPondingRainfall.Font = new Font("Segoe UI", 14F);
-            labelPondingRainfall.Location = new Point(25, 286);
-            labelPondingRainfall.Name = "labelPondingRainfall";
-            labelPondingRainfall.Size = new Size(199, 25);
-            labelPondingRainfall.TabIndex = 48;
-            labelPondingRainfall.Text = "Ponding rainfall (mm):";
-            // 
-            // PondingRainfallMmText
-            // 
-            PondingRainfallMmText.Font = new Font("Segoe UI", 14F);
-            PondingRainfallMmText.Location = new Point(230, 283);
-            PondingRainfallMmText.Name = "PondingRainfallMmText";
-            PondingRainfallMmText.PlaceholderText = "50";
-            PondingRainfallMmText.Size = new Size(70, 32);
-            PondingRainfallMmText.TabIndex = 49;
-            // 
             // OpenDataFolderBtn
             // 
             OpenDataFolderBtn.Font = new Font("Segoe UI", 18F);
             OpenDataFolderBtn.Image = Properties.Resources.folder_48px;
             OpenDataFolderBtn.ImageAlign = ContentAlignment.MiddleLeft;
-            OpenDataFolderBtn.Location = new Point(230, 321);
+            OpenDataFolderBtn.Location = new Point(230, 245);
             OpenDataFolderBtn.Name = "OpenDataFolderBtn";
             OpenDataFolderBtn.Size = new Size(258, 60);
             OpenDataFolderBtn.TabIndex = 50;
@@ -441,10 +399,6 @@ namespace AgGrade.Controls
             Controls.Add(DesktopBtn);
             Controls.Add(VersionLabel);
             Controls.Add(OpenDataFolderBtn);
-            Controls.Add(labelPondingRainfall);
-            Controls.Add(PondingRainfallMmText);
-            Controls.Add(labelPondingCurveNumber);
-            Controls.Add(PondingCurveNumberText);
             Controls.Add(label2);
             Controls.Add(TractorColorSelector);
             Controls.Add(ApplyBtn);
@@ -512,10 +466,6 @@ namespace AgGrade.Controls
         private Button ApplyBtn;
         private Label label2;
         private ComboBox TractorColorSelector;
-        private Label labelPondingCurveNumber;
-        private TextBox PondingCurveNumberText;
-        private Label labelPondingRainfall;
-        private TextBox PondingRainfallMmText;
         private Button OpenDataFolderBtn;
         private Label VersionLabel;
         private Button DesktopBtn;

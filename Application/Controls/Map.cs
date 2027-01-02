@@ -53,12 +53,8 @@ namespace AgGrade.Controls
         private string? BasemapDataFolder;
         private List<Coordinate> TractorLocationHistory = new List<Coordinate>();
         private Timer RefreshTimer;
-        private FlowMapGenerator.ElevationTypes SurfaceFlowElevationType = FlowMapGenerator.ElevationTypes.Current;
-        private FlowMapGenerator.ElevationTypes PondingElevationType = FlowMapGenerator.ElevationTypes.Current;
 
         private static bool ShowHaulArrows;
-        private static bool ShowSurfaceFlow;
-        private static bool ShowPonding;
         private static bool ShowBenchmarks;
         private static bool ShowSurveyCoverage;
         private static bool ShowSatelliteBasemap;
@@ -100,9 +96,6 @@ namespace AgGrade.Controls
             ShowHaulArrows = true;
             MapType = MapGenerator.MapTypes.CutFill;
             TractorStyle = MapGenerator.TractorStyles.Arrow;
-            ShowSurfaceFlow = false;
-            ShowPonding = false;
-
             ShowBenchmarks = true;
             ShowSatelliteBasemap = false;
             ShowSurveyCoverage = true;
@@ -219,9 +212,6 @@ namespace AgGrade.Controls
             {
                 InfoDock.ShowName(Field.Name.Substring(0, Field.Name.Length > MAX_NAME_LENGTH ? MAX_NAME_LENGTH : Field.Name.Length), false);
                 ShowFieldUI();
-
-                if (ShowPonding) ShowPondingMap();
-                if (ShowSurfaceFlow) ShowSurfaceFlowMap();
             }
             else
             {
@@ -404,8 +394,6 @@ namespace AgGrade.Controls
                 TractorStyle = TractorStyle,
                 TractorColor = TractorColor,
                 ShowHaulArrows = ShowHaulArrows,
-                ShowSurfaceFlow = ShowSurfaceFlow,
-                ShowPonding = ShowPonding,
                 ShowBenchmarks = ShowBenchmarks,
                 ShowSatelliteBasemap = ShowSatelliteBasemap,
                 ShowSurveyCoverage = ShowSurveyCoverage,
@@ -647,32 +635,6 @@ namespace AgGrade.Controls
         }
 
         /// <summary>
-        /// Called when user clicks on the button to show the surface water flow
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void FlowBtn_Click(object sender, EventArgs e)
-        {
-            ShowSurfaceFlow = !ShowSurfaceFlow;
-            UpdateOptionButtons();
-            if (ShowSurfaceFlow)
-            {
-                ShowSurfaceFlowMap();
-            }
-        }
-
-        /// <summary>
-        /// Shows the surface flow map
-        /// </summary>
-        private void ShowSurfaceFlowMap
-            (
-            )
-        {
-            SurfaceFlowElevationType = FlowMapGenerator.ElevationTypes.Current;
-            MapGen.CalculateSurfaceFlow(CurrentField, SurfaceFlowElevationType);
-        }
-
-        /// <summary>
         /// Toggles display of benchmarks
         /// </summary>
         /// <param name="sender"></param>
@@ -692,34 +654,6 @@ namespace AgGrade.Controls
         {
             ShowSatelliteBasemap = !ShowSatelliteBasemap;
             UpdateOptionButtons();
-        }
-
-        /// <summary>
-        /// Toggles display of ponding
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void PondingBtn_Click(object sender, EventArgs e)
-        {
-            ShowPonding = !ShowPonding;
-            UpdateOptionButtons();
-            if (ShowPonding)
-            {
-                ShowPondingMap();
-            }
-        }
-
-        /// <summary>
-        /// Shows the ponding map
-        /// </summary>
-        private void ShowPondingMap
-            (
-            )
-        {
-            PondingElevationType = FlowMapGenerator.ElevationTypes.Current;
-            double curveNumber = _CurrentAppSettings?.PondingCurveNumber ?? 85;
-            double rainfallMm = _CurrentAppSettings?.PondingRainfallMm ?? 50;
-            MapGen.CalculatePonding(CurrentField, PondingElevationType, curveNumber, rainfallMm, 50);
         }
 
         private void Map_Load(object sender, EventArgs e)

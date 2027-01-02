@@ -38,10 +38,6 @@ namespace AgGrade.Data
         public int MagneticDeclinationDegrees;
         public uint MagneticDeclinationMinutes;
         public TractorColors TractorColor;
-        /// <summary>SCS Curve Number for ponding (1–100).</summary>
-        public double PondingCurveNumber;
-        /// <summary>Event rainfall depth in mm for ponding.</summary>
-        public double PondingRainfallMm;
         /// <summary>Colors used for the user interface. Light is easier to read in direct sunlight.</summary>
         public UiThemes Theme;
 
@@ -92,8 +88,6 @@ namespace AgGrade.Data
             MagneticDeclinationDegrees = 0;
             MagneticDeclinationMinutes = 0;
             TractorColor = TractorColors.Green;
-            PondingCurveNumber = 85;
-            PondingRainfallMm = 50;
             Theme = UiThemes.Dark;
         }
 
@@ -169,8 +163,6 @@ namespace AgGrade.Data
                         MagneticDeclinationDegrees = loadedSettings.MagneticDeclinationDegrees;
                         MagneticDeclinationMinutes = loadedSettings.MagneticDeclinationMinutes;
                         TractorColor = loadedSettings.TractorColor;
-                        PondingCurveNumber = loadedSettings.PondingCurveNumber;
-                        PondingRainfallMm = loadedSettings.PondingRainfallMm;
                         Theme = loadedSettings.Theme;
                     }
                 }

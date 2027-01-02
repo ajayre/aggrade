@@ -273,16 +273,6 @@ namespace AgGrade.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap flow_48px {
-            get {
-                object obj = ResourceManager.GetObject("flow_48px", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
         internal static System.Drawing.Bitmap folder_48px {
             get {
                 object obj = ResourceManager.GetObject("folder_48px", resourceCulture);
@@ -535,16 +525,6 @@ namespace AgGrade.Properties {
         internal static System.Drawing.Bitmap nolocation_800px {
             get {
                 object obj = ResourceManager.GetObject("nolocation_800px", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap ponding_48px {
-            get {
-                object obj = ResourceManager.GetObject("ponding_48px", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

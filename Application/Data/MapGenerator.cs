@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace AgGrade.Data
 {
     /// <summary>
-    /// Draws the map. The field, satellite images and overlays are drawn by MapRasterizer,
+    /// Draws the map. The field and satellite images are drawn by MapRasterizer,
     /// then everything else is drawn on top of them
     /// </summary>
     public sealed class MapGenerator : IDisposable
@@ -50,7 +50,7 @@ namespace AgGrade.Data
         public int TractorYOffset = 7;
 
         /// <summary>
-        /// Called on a background thread when something that was being loaded or calculated is ready to be drawn
+        /// Called on a background thread when something that was being loaded is ready to be drawn
         /// </summary>
         public event Action? OnContentReady;
 
@@ -59,14 +59,6 @@ namespace AgGrade.Data
 
         private readonly FieldLayer FieldColors = new FieldLayer();
         private BruTileBasemapLayer? BasemapLayer;
-
-        // calculated in the background, null when there is nothing to show
-        private volatile MapOverlay? SurfaceFlow;
-        private volatile MapOverlay? Ponding;
-
-        // goes up each time a calculation is started, so results from older ones can be ignored
-        private int SurfaceFlowRequest;
-        private int PondingRequest;
 
         // symbols are kept because getting them from the resources is slow
         private Bitmap? TractorSymbol;
@@ -155,7 +147,7 @@ namespace AgGrade.Data
             if ((Source != null) && ((Source.BinGrid == null) || (Source.Bins.Count == 0))) Source = null;
             if (Source != null) FieldColors.Update(Source, Scene.MapType, DrawOptions);
 
-            MapRasterizer.Draw(Target, View, MapColors.ToPixel(MapColors.Background), GetBasemap(Scene, View), Source, FieldColors, GetOverlays(Scene), DrawOptions);
+            MapRasterizer.Draw(Target, View, MapColors.ToPixel(MapColors.Background), GetBasemap(Scene, View), Source, FieldColors, DrawOptions);
             if (Scene.Survey != null) DrawSurvey(Target, View, Scene.Survey, Scene.ShowSurveyCoverage);
 
             using (Graphics g = Graphics.FromImage(Target.Image))
@@ -232,28 +224,6 @@ namespace AgGrade.Data
                 // the satellite images are optional so they must never stop the rest of the map from being drawn
                 return null;
             }
-        }
-
-        /// <summary>
-        /// Gets the overlays to draw
-        /// </summary>
-        /// <param name="Scene">What to draw</param>
-        /// <returns>Overlays in the order to draw them</returns>
-        private List<MapOverlay> GetOverlays
-            (
-            MapScene Scene
-            )
-        {
-            List<MapOverlay> Overlays = new List<MapOverlay>();
-
-            // a field can be changed while an overlay for the old one is still here
-            MapOverlay? FlowOverlay = SurfaceFlow;
-            if (Scene.ShowSurfaceFlow && (FlowOverlay != null) && (FlowOverlay.Owner == Scene.Field)) Overlays.Add(FlowOverlay);
-
-            MapOverlay? PondingOverlay = Ponding;
-            if (Scene.ShowPonding && (PondingOverlay != null) && (PondingOverlay.Owner == Scene.Field)) Overlays.Add(PondingOverlay);
-
-            return Overlays;
         }
 
         /// <summary>
@@ -552,166 +522,6 @@ namespace AgGrade.Data
         }
 
         /// <summary>
-        /// Calculates the surface water flow in the background. The result is drawn when it is ready
-        /// </summary>
-        /// <param name="Source">Field to use or null for no field</param>
-        /// <param name="ElevationType">Elevation type to use</param>
-        /// <param name="Opacity">Opacity to use</param>
-        public void CalculateSurfaceFlow
-            (
-            Field? Source,
-            FlowMapGenerator.ElevationTypes ElevationType,
-            int Opacity = 50
-            )
-        {
-            int Request = Interlocked.Increment(ref SurfaceFlowRequest);
-            SurfaceFlow = null;
-            if (Source == null) return;
-
-            Task.Run(() =>
-            {
-                MapOverlay? Result = CreateSurfaceFlow(Source, ElevationType, Opacity);
-
-                if (Request == Volatile.Read(ref SurfaceFlowRequest))
-                {
-                    SurfaceFlow = Result;
-                    OnContentReady?.Invoke();
-                }
-            });
-        }
-
-        /// <summary>
-        /// Calculates the surface water flow
-        /// </summary>
-        /// <param name="Source">Field to use</param>
-        /// <param name="ElevationType">Elevation type to use</param>
-        /// <param name="Opacity">Opacity to use</param>
-        /// <returns>Overlay to draw or null if it could not be calculated</returns>
-        private static MapOverlay? CreateSurfaceFlow
-            (
-            Field Source,
-            FlowMapGenerator.ElevationTypes ElevationType,
-            int Opacity
-            )
-        {
-            string BaseName = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-            string TempDEM = BaseName + "-dem.tiff";
-            string TempFlowDEM = BaseName + "-flow.tiff";
-            string TempPNG = BaseName + ".png";
-
-            try
-            {
-                FlowMapGenerator FlowGen = new FlowMapGenerator();
-                Source.GenerateElevationDEM(ElevationType, TempDEM, out Coordinate SouthWest, out Coordinate NorthEast, true);
-                FlowGen.GenerateFlowDEM(TempDEM, TempFlowDEM);
-                FlowGen.ConvertFlowDEMtoPNG(TempFlowDEM, TempPNG, true, Opacity);
-
-                return new MapOverlay(Source, TempPNG, SouthWest, NorthEast);
-            }
-            catch
-            {
-                return null;
-            }
-            finally
-            {
-                DeleteFile(TempPNG);
-                DeleteFile(TempFlowDEM);
-                DeleteFile(TempDEM);
-            }
-        }
-
-        /// <summary>
-        /// Calculates the ponding in the background (SCS runoff + D8 + fill-spill). Uses Curve Number and rainfall event depth.
-        /// The result is drawn when it is ready
-        /// </summary>
-        /// <param name="Source">Field to use or null for no field</param>
-        /// <param name="ElevationType">Elevation type to use</param>
-        /// <param name="CurveNumber">SCS Curve Number (e.g. 78, 85)</param>
-        /// <param name="RainfallMm">Event rainfall depth in mm</param>
-        /// <param name="Opacity">PNG transparency: 0=fully opaque, 100=white fully transparent</param>
-        public void CalculatePonding
-            (
-            Field? Source,
-            FlowMapGenerator.ElevationTypes ElevationType,
-            double CurveNumber,
-            double RainfallMm,
-            int Opacity = 50
-            )
-        {
-            int Request = Interlocked.Increment(ref PondingRequest);
-            Ponding = null;
-            if (Source == null) return;
-
-            Task.Run(() =>
-            {
-                MapOverlay? Result = CreatePonding(Source, ElevationType, CurveNumber, RainfallMm, Opacity);
-
-                if (Request == Volatile.Read(ref PondingRequest))
-                {
-                    Ponding = Result;
-                    OnContentReady?.Invoke();
-                }
-            });
-        }
-
-        /// <summary>
-        /// Calculates the ponding
-        /// </summary>
-        /// <param name="Source">Field to use</param>
-        /// <param name="ElevationType">Elevation type to use</param>
-        /// <param name="CurveNumber">SCS Curve Number (e.g. 78, 85)</param>
-        /// <param name="RainfallMm">Event rainfall depth in mm</param>
-        /// <param name="Opacity">PNG transparency: 0=fully opaque, 100=white fully transparent</param>
-        /// <returns>Overlay to draw or null if it could not be calculated</returns>
-        private static MapOverlay? CreatePonding
-            (
-            Field Source,
-            FlowMapGenerator.ElevationTypes ElevationType,
-            double CurveNumber,
-            double RainfallMm,
-            int Opacity
-            )
-        {
-            string TempPNG = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".png");
-
-            try
-            {
-                PondingMapGenerator PondGen = new PondingMapGenerator();
-                PondGen.GeneratePondingPNG(Source, ElevationType, TempPNG, out Coordinate SouthWest, out Coordinate NorthEast,
-                    RainfallMm, CurveNumber, Opacity, false);
-
-                return new MapOverlay(Source, TempPNG, SouthWest, NorthEast);
-            }
-            catch
-            {
-                return null;
-            }
-            finally
-            {
-                DeleteFile(TempPNG);
-            }
-        }
-
-        /// <summary>
-        /// Deletes a temporary file if it exists
-        /// </summary>
-        /// <param name="FileName">Path and name of file</param>
-        private static void DeleteFile
-            (
-            string FileName
-            )
-        {
-            try
-            {
-                File.Delete(FileName);
-            }
-            catch
-            {
-                // it is only a temporary file, so it does not matter if it is left behind
-            }
-        }
-
-        /// <summary>
         /// Returns three vertices for an arrow outline triangle
         /// Tip points in directionDegrees (0 = North/up). Scale is distance from center to tip in pixels.
         /// </summary>
@@ -851,10 +661,6 @@ namespace AgGrade.Data
             (
             )
         {
-            // ignore any calculations that are still running
-            Interlocked.Increment(ref SurfaceFlowRequest);
-            Interlocked.Increment(ref PondingRequest);
-
             BasemapLayer?.Dispose();
             BasemapLayer = null;
             TractorSymbol?.Dispose();
