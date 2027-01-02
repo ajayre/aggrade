@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -42,12 +43,22 @@ namespace AgGrade.Data
         private const int MaxZoomOpenStreetMap = 19;
         private const double MaxWebMercatorLat = 85.05112878;
 
+        // Esri sends this picture instead of an error where it has no image at a zoom level
+        private const int NoDataImageLength = 2521;
+        private const string NoDataImageSha256 = "9EAFD300D61393184A4ABC1D458564CFD1CD9B6F9C4E9C74687045C0A0E5B858";
+
+        /// <summary>
+        /// Used in place of pixels when the provider has no image
+        /// </summary>
+        private static readonly uint[] NoImage = new uint[0];
+
         private readonly BruTileZoomAdapter _zoomAdapter = new BruTileZoomAdapter();
         private readonly ConcurrentDictionary<TileKey, CacheEntry> _tileCache = new();
         private readonly ConcurrentDictionary<TileKey, byte> _inflight = new();
         private readonly HttpClient _httpClient;
         private readonly object _stateLock = new();
         private readonly ConcurrentDictionary<TileKey, DateTime> _retryUtc = new();
+        private readonly ConcurrentDictionary<TileKey, byte> _noImageTiles = new();
         private readonly SemaphoreSlim _diskSlots = new SemaphoreSlim(MaxDiskLoads);
         private readonly SemaphoreSlim _downloadSlots = new SemaphoreSlim(MaxInflightRequests);
 
@@ -80,7 +91,8 @@ namespace AgGrade.Data
 
         /// <summary>
         /// Gets the images for a frame. Images that are not available yet are requested, and until they
-        /// arrive the matching part of a less detailed image is used if there is one
+        /// arrive the matching part of a less detailed image is used if there is one. Where the provider has
+        /// no image for the zoom level the most detailed one that it does have is stretched
         /// </summary>
         /// <param name="view">Position of the map on the screen</param>
         /// <param name="provider">Images to use</param>
@@ -131,24 +143,24 @@ namespace AgGrade.Data
 
             BasemapPatch patch = new BasemapPatch(endX - firstX + 1, endY - firstY + 1, nodesX, nodesY, nodeColumns);
 
-            List<TileKey> missingTiles = new List<TileKey>();
+            List<TileKey> visibleTiles = new List<TileKey>();
             for (int y = firstY; y <= endY; y++)
             {
                 for (int x = firstX; x <= endX; x++)
                 {
                     TileKey key = new TileKey(provider, zoom, x, y);
-                    patch.Tiles[(y - firstY) * patch.Columns + (x - firstX)] = FindTile(key, out bool isExact);
-                    if (!isExact) missingTiles.Add(key);
+                    patch.Tiles[(y - firstY) * patch.Columns + (x - firstX)] = FindTile(key);
+                    visibleTiles.Add(key);
                 }
             }
 
             // start with the images in the middle of the screen
             double middleX = (firstX + endX) / 2.0;
             double middleY = (firstY + endY) / 2.0;
-            missingTiles.Sort((a, b) => (Math.Abs(a.X - middleX) + Math.Abs(a.Y - middleY)).CompareTo(Math.Abs(b.X - middleX) + Math.Abs(b.Y - middleY)));
-            foreach (TileKey key in missingTiles)
+            visibleTiles.Sort((a, b) => (Math.Abs(a.X - middleX) + Math.Abs(a.Y - middleY)).CompareTo(Math.Abs(b.X - middleX) + Math.Abs(b.Y - middleY)));
+            foreach (TileKey key in visibleTiles)
             {
-                RequestTile(key, basemapFolderPath);
+                RequestBestTile(key, basemapFolderPath);
             }
 
             // also get the images just outside of the screen, so they are ready when the tractor gets there
@@ -156,8 +168,7 @@ namespace AgGrade.Data
             {
                 for (int x = Math.Max(0, firstX - 1); x <= Math.Min(lastTile, endX + 1); x++)
                 {
-                    TileKey key = new TileKey(provider, zoom, x, y);
-                    if (!_tileCache.ContainsKey(key)) RequestTile(key, basemapFolderPath);
+                    RequestBestTile(new TileKey(provider, zoom, x, y), basemapFolderPath);
                 }
             }
 
@@ -177,17 +188,16 @@ namespace AgGrade.Data
         /// <summary>
         /// Finds an image in memory, or the part of a less detailed image that covers the same area
         /// </summary>
-        private BasemapPatch.Tile FindTile(TileKey key, out bool isExact)
+        private BasemapPatch.Tile FindTile(TileKey key)
         {
             for (int level = 0; (level <= MaxParentLevels) && (level <= key.Zoom); level++)
             {
-                TileKey parent = new TileKey(key.Provider, key.Zoom - level, key.X >> level, key.Y >> level);
+                TileKey parent = GetParent(key, level);
                 if (_tileCache.TryGetValue(parent, out CacheEntry? entry))
                 {
                     entry.LastAccessUtc = DateTime.UtcNow;
 
                     int tilesPerParent = 1 << level;
-                    isExact = level == 0;
                     return new BasemapPatch.Tile
                     {
                         Pixels = entry.Pixels,
@@ -198,8 +208,33 @@ namespace AgGrade.Data
                 }
             }
 
-            isExact = false;
             return default;
+        }
+
+        /// <summary>
+        /// Gets the less detailed image that covers the same area
+        /// </summary>
+        private static TileKey GetParent(TileKey key, int levels)
+        {
+            return new TileKey(key.Provider, key.Zoom - levels, key.X >> levels, key.Y >> levels);
+        }
+
+        /// <summary>
+        /// Starts loading the most detailed image there is for an area. When the provider has no image, or it
+        /// can't be loaded, for example because there is no internet, the next less detailed one is loaded
+        /// </summary>
+        private void RequestBestTile(TileKey key, string? basemapFolderPath)
+        {
+            for (int level = 0; (level <= MaxParentLevels) && (level <= key.Zoom); level++)
+            {
+                TileKey candidate = GetParent(key, level);
+                if (_tileCache.ContainsKey(candidate)) return;
+                if (_noImageTiles.ContainsKey(candidate)) continue;
+
+                bool hasFailed = _retryUtc.ContainsKey(candidate);
+                RequestTile(candidate, basemapFolderPath);
+                if (!hasFailed) return;
+            }
         }
 
         /// <summary>
@@ -258,7 +293,12 @@ namespace AgGrade.Data
 
                 pixels ??= await FetchTileAsync(key, basemapFolderPath).ConfigureAwait(false);
 
-                if ((pixels != null) && !_disposed)
+                if (pixels == NoImage)
+                {
+                    _noImageTiles[key] = 0;
+                    isLoaded = true;
+                }
+                else if ((pixels != null) && !_disposed)
                 {
                     _tileCache[key] = new CacheEntry
                     {
@@ -285,7 +325,8 @@ namespace AgGrade.Data
                 _inflight.TryRemove(key, out _);
             }
 
-            if (isLoaded) OnTileLoaded?.Invoke();
+            // also when it failed, so a less detailed image can be loaded
+            if (!_disposed) OnTileLoaded?.Invoke();
         }
 
         /// <summary>
@@ -326,8 +367,11 @@ namespace AgGrade.Data
         /// <summary>
         /// Converts an image file to pixels
         /// </summary>
+        /// <returns>Pixels or NoImage if it is the picture that is sent where there is no image</returns>
         private static uint[] DecodeTile(byte[] tileBytes)
         {
+            if ((tileBytes.Length == NoDataImageLength) && (Convert.ToHexString(SHA256.HashData(tileBytes)) == NoDataImageSha256)) return NoImage;
+
             using MemoryStream ms = new MemoryStream(tileBytes);
             using Bitmap decoded = new Bitmap(ms);
             return MapFrame.CopyPixels(decoded, BasemapPatch.TILE_SIZE, BasemapPatch.TILE_SIZE);
@@ -459,6 +503,7 @@ namespace AgGrade.Data
         private void TrimCacheIfNeeded()
         {
             if (_retryUtc.Count > MaxRetryTiles) _retryUtc.Clear();
+            if (_noImageTiles.Count > MaxRetryTiles) _noImageTiles.Clear();
 
             if (_tileCache.Count <= MaxCacheTiles)
             {
