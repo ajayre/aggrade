@@ -1053,6 +1053,43 @@ namespace AgGrade.Data
         }
 
         /// <summary>
+        /// Replaces all of the heights and the locations of a set of bins. Bins that are not in the database are added
+        /// </summary>
+        /// <param name="Bins">Bins to save</param>
+        public void SaveFilledBins(List<Bin> Bins)
+        {
+            if (_connection == null) throw new InvalidOperationException("Database is not open.");
+            using (var transaction = _connection.BeginTransaction())
+            {
+                using (var command = _connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+                    foreach (Bin b in Bins)
+                    {
+                        Coordinate storedCentroid = ToStoredCoordinate(b.Centroid.Latitude, b.Centroid.Longitude);
+
+                        command.Parameters.Clear();
+                        command.Parameters.AddWithValue("@X", b.X);
+                        command.Parameters.AddWithValue("@Y", b.Y);
+                        command.Parameters.AddWithValue("@InitialHeightM", ToStoredHeight(b.InitialElevationM));
+                        command.Parameters.AddWithValue("@CurrentHeightM", ToStoredHeight(b.CurrentElevationM));
+                        command.Parameters.AddWithValue("@TargetHeightM", ToStoredHeight(b.TargetElevationM));
+                        command.Parameters.AddWithValue("@CentroidLat", storedCentroid.Latitude);
+                        command.Parameters.AddWithValue("@CentroidLon", storedCentroid.Longitude);
+
+                        command.CommandText = "UPDATE FieldState SET InitialHeightM = @InitialHeightM, CurrentHeightM = @CurrentHeightM, TargetHeightM = @TargetHeightM, CentroidLat = @CentroidLat, CentroidLon = @CentroidLon WHERE X = @X AND Y = @Y";
+                        if (command.ExecuteNonQuery() > 0) continue;
+
+                        command.CommandText = "INSERT INTO FieldState (X, Y, InitialHeightM, CurrentHeightM, TargetHeightM, CentroidLat, CentroidLon) VALUES (@X, @Y, @InitialHeightM, @CurrentHeightM, @TargetHeightM, @CentroidLat, @CentroidLon)";
+                        command.ExecuteNonQuery();
+                    }
+                }
+
+                transaction.Commit();
+            }
+        }
+
+        /// <summary>
         /// Stores a set of bins into the database
         /// </summary>
         /// <param name="Bins">Bins to store</param>

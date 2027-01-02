@@ -708,7 +708,51 @@ namespace AgGrade.Data
 
             // construct bin grid to access bins vix y, x
             BinGrid = CreateBinsGrid();
+            FillHoles();
             RowChangeNumbers = new long[GridHeight];
+        }
+
+        /// <summary>
+        /// Gives heights to bins inside of the field that have none, using the heights around them.
+        /// They are also saved, because work is saved as changes to the heights in the database
+        /// </summary>
+        private void FillHoles
+            (
+            )
+        {
+            List<HoleFiller.FilledBin> Filled = HoleFiller.Fill(GridWidth, GridHeight, (X, Y) =>
+            {
+                Bin? Source = BinGrid[Y, X];
+                if ((Source == null) ||
+                    (Source.InitialElevationM == BIN_NO_DATA_SENTINEL) ||
+                    (Source.CurrentElevationM == BIN_NO_DATA_SENTINEL) ||
+                    (Source.TargetElevationM == BIN_NO_DATA_SENTINEL)) return null;
+                return (Source.InitialElevationM, Source.CurrentElevationM, Source.TargetElevationM);
+            });
+            if (Filled.Count == 0) return;
+
+            List<Bin> Changed = new List<Bin>();
+            foreach (HoleFiller.FilledBin Heights in Filled)
+            {
+                Bin? Target = BinGrid[Heights.Y, Heights.X];
+                if (Target == null)
+                {
+                    Target = new Bin { X = Heights.X, Y = Heights.Y, Field = this };
+                    Bins.Add(Target);
+                    BinGrid[Heights.Y, Heights.X] = Target;
+                }
+
+                UTM.ToLatLon(UTMZone, IsNorthernHemisphere,
+                    FieldMinX + (Heights.X + 0.5) * BIN_SIZE_M, FieldMinY + (Heights.Y + 0.5) * BIN_SIZE_M,
+                    out double Latitude, out double Longitude);
+                Target.Centroid = new Coordinate(Latitude, Longitude);
+                Target.InitialElevationM = Heights.InitialM;
+                Target.CurrentElevationM = Heights.CurrentM;
+                Target.TargetElevationM = Heights.TargetM;
+                Changed.Add(Target);
+            }
+
+            Db.SaveFilledBins(Changed);
         }
 
         /// <summary>

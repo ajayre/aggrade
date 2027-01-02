@@ -178,6 +178,41 @@ namespace AgGrade.Data
             });
 
             if (Data.Bins.Count == 0) throw new InvalidDataException("The field file has no heights. Export it again from AgGrade Designer.");
+
+            FillHoles(Data);
+        }
+
+        /// <summary>
+        /// Adds the bins that are missing from inside of the field, using the heights around them
+        /// </summary>
+        private static void FillHoles
+            (
+            AgFieldData Data
+            )
+        {
+            AgFieldBin?[,] Grid = new AgFieldBin?[Data.GridHeight, Data.GridWidth];
+            foreach (AgFieldBin Bin in Data.Bins) Grid[Bin.Y, Bin.X] = Bin;
+
+            List<HoleFiller.FilledBin> Filled = HoleFiller.Fill(Data.GridWidth, Data.GridHeight, (X, Y) =>
+                (Grid[Y, X] is AgFieldBin Bin) ? (Bin.InitialHeightM, Bin.CurrentHeightM, Bin.TargetHeightM) : null);
+
+            foreach (HoleFiller.FilledBin Bin in Filled)
+            {
+                UTM.ToLatLon(Data.UTMZone, Data.IsNorthernHemisphere,
+                    Data.MinX + (Bin.X + 0.5) * Field.BIN_SIZE_M, Data.MinY + (Bin.Y + 0.5) * Field.BIN_SIZE_M,
+                    out double Latitude, out double Longitude);
+
+                Data.Bins.Add(new AgFieldBin
+                {
+                    X = Bin.X,
+                    Y = Bin.Y,
+                    InitialHeightM = Bin.InitialM,
+                    CurrentHeightM = Bin.CurrentM,
+                    TargetHeightM = Bin.TargetM,
+                    CentroidLat = Latitude,
+                    CentroidLon = Longitude
+                });
+            }
         }
 
         /// <summary>
